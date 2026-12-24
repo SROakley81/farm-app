@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone, so it still opens without signal. New versions win whenever there is signal.
 const STORE = 'farm-app';
-const FILES = ['./', 'style.css', 'runtime.js', 'data.js', 'weather.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const FILES = ['./', 'style.css', 'runtime.js', 'data.js', 'weather.js', 'saved.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(STORE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

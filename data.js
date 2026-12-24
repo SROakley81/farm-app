@@ -478,6 +478,7 @@ const vegArt = (id, k, bad) => { const key = id + k + bad; if (ART[key]) return 
 const PEST_ART = { aphid: ['bean', 2], cworm: ['cabbage', 4], flea: ['pepper', 3], crust: ['carrot', 3], slug: ['lettuce', 3], mildew: ['squash', 5] };
 const art = (kind) => {
   if (ART[kind]) return ART[kind];
+  if (kind === 'bee') return ART.bee = svgSrc(pth(beeScene(ANI.bee, 215, false).shapes), '30 60 330 354');
   const out = [], add = (d, f, w, s) => out.push({ d, f: f || 'none', s: s || INK, w: w || 2 }), S = 150, y0 = 300;
   const grass = ['apple', 'pear', 'plum', 'apricot', 'peach', 'pig', 'hen'].includes(kind);
   add(`M195 ${y0 + 60}L45 ${y0 - 15}L195 ${y0 - 90}L345 ${y0 - 15}Z`, grass ? '#A9C58B' : '#8B684A'); add(`M195 ${y0 + 60}L45 ${y0 - 15}v36L195 ${y0 + 96}Z`, '#6B4C36'); add(`M195 ${y0 + 60}L345 ${y0 - 15}v36L195 ${y0 + 96}Z`, '#5A3F2D');
@@ -508,7 +509,7 @@ const art = (kind) => {
   return ART[kind] = svgSrc(pth(out), '30 30 330 374');
 };
 // ---- Fruit trees through a year (day 0 is December 1), and animals growing up ----
-const { TREE, ANI, treeScene, aniScene, age } = (() => {
+const { TREE, ANI, treeScene, aniScene, age, KIT } = (() => {
 const lerp = (a, b, t) => a + (b - a) * t;
 const between = (c, day) => { let i = 0; c.st.forEach((s, k) => { if (day >= s.a) i = k; }); const st = c.st[i], nx = c.st[i + 1] || c.last || st; const t = cl((day - st.a) / ((c.st[i + 1] ? nx.a : c.end) - st.a)); return { i, st, nx, t, v: (k) => lerp(st[k] || 0, nx[k] === undefined ? st[k] || 0 : nx[k], t) }; };
 const block = (add, top, snow) => {
@@ -717,7 +718,7 @@ const ANI = {
     A(5, 24, 'Full size for meat', 1.02, 1, 'Around six months, at about 120 kg. Pigs you keep will go on growing.', ['16 to 21 °C, with shade', '6.5 L a day or more', '2 m² each indoors with a yard, or more', 'Finisher feed, 13 to 16% protein'], ['Check the waiting time on any medicine before slaughter.', 'Ask the abattoir how pigs must be marked.', 'Load them calmly, in the cool of the day.'], 'heat', 'Heat stress', 'Heavy panting, lying flat and refusing feed.', 'Get the pig into shade and wet its underside. Call a vet if it does not pass.', 'body', [['Six months', 'body'], ['Feed', 'feed']])] }
 };
 const age = (c, day) => { const { v } = between(c, day), w = v('wk'); return w < 1 ? 'Day ' + Math.max(1, Math.round(w * 7)) : w < 52 ? 'Week ' + Math.round(w) : 'About ' + Math.round(w / 4.345) + ' months'; };
-return { TREE, ANI, treeScene, aniScene, age };
+return { TREE, ANI, treeScene, aniScene, age, KIT: { between, block, sunny, tips, DZ, Z } };
 })();
 // ---- Places: last spring frost, first fall frost [month from 0, day], and winter zone (minimum temperature zones) ----
 const PLACES = [
@@ -778,7 +779,7 @@ const SOILT = (() => {
   const N = [
     ['ph', 'pH', 'pH', 'pH', ''],
     ['n', 'N', 'Nitrogen', 'Macro', 'Add compost or well-aged chicken manure, or grow a legume cover crop such as peas or clover.'],
-    ['p', 'P', 'Phosphorus', 'Macro', 'Add aged manure or bone meal, and work it into the root zone.'],
+    ['p', 'P', 'Phosphorus', 'Macro', 'Add aged chicken manure or bone meal, and work it into the root zone.'],
     ['k', 'K', 'Potassium', 'Macro', 'Add compost or sulphate of potash. Use wood ash only where the soil is acidic.'],
     ['ca', 'Ca', 'Calcium', 'Macro', 'Add garden lime if the soil is acidic, or gypsum if the pH is already right.'],
     ['mg', 'Mg', 'Magnesium', 'Macro', 'Add dolomite lime if the soil is acidic, or Epsom salts if the pH is already right.'],
@@ -794,7 +795,7 @@ const SOILT = (() => {
   const AREAS = [{ id: 'garden', n: 'Garden', l: 'Garden', g: 'bed' }, { id: 'house', n: 'Greenhouse', l: 'Greenhouse', g: 'house' }, { id: 'berry', n: 'Berries', l: 'Berries', g: 'fruit' }, { id: 'orch', n: 'Fruit trees', l: 'Trees', g: 'fruit' }];
   const EXV = { ph: [6.4, 5.6, 6.8, 6.1, 7.3, 6.6, 5.9], om: [4, 3, 6, 5, 3.5, 7, 2.5], n: [14, 8, 32, 20, 11, 45, 6], p: [38, 22, 74, 45, 30, 124, 17], k: [140, 95, 210, 165, 122, 280, 78], ca: [1400, 620, 2100, 1150, 2600, 1800, 540], mg: [130, 58, 210, 105, 180, 160, 44], s: [14, 8, 24, 18, 11, 30, 6], b: [.4, .2, .8, .5, .6, 1.1, .3], zn: [1.2, .7, 2.6, 1.6, .8, 3.4, .5], cu: [.7, .4, 1.1, .8, .5, 1.4, .3], mn: [6, 9, 4, 7, 2.2, 5, 11], fe: [32, 58, 24, 40, 9, 30, 66] };
   const EX = {}; AREAS.forEach((a, i) => { EX[a.id] = {}; FIELDS.forEach(([f], j) => { EX[a.id][f] = '' + EXV[f][(i * 3 + (j % 3 === 2 ? 1 : 0) + (a.g === 'house' ? 2 : 0)) % 7]; }); });
-  const num = (v) => { const t = ('' + (v == null ? '' : v)).trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(t) ? +t : null; };
+  const num = (v) => { const t = ('' + (v == null ? '' : v)).trim().replace(/^<\s*/, '').replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(t) ? +t : null; };
   const bad = (f, v) => { const F = FIELDS.find((x) => x[0] === f), t = ('' + (v == null ? '' : v)).trim(); if (!t) return false; const x = num(t); return x === null || x < F[3] || x > F[4]; };
   const need = (c, id, meth) => { const r = R[c], x = r[6] || ''; if (id === 'ph') return [r[4], r[5]]; if (id === 'n') return r[0]; if (id === 'p') return r1(r[1] * PF[meth]); if (id === 'k') return r[2]; if (id === 'ca') return x.includes('t') ? 600 : 300; if (id === 'mg') return x.includes('m') ? 100 : 60; if (id === 's') return x.includes('s') ? 20 : 10; if (id === 'fe') return 4.5; return LV[id][r[3]['b cu mn zn'.split(' ').indexOf(id)]]; };
   // Nitrogen in lb an acre: nitrate in the top 15 cm, plus a cautious 10 lb for each 1% of organic matter, up to 40.
@@ -808,6 +809,294 @@ const SOILT = (() => {
   };
   return { R, N, FIELDS, AREAS, EX, num, bad, need, have, rate, LEVEL };
 })();
+// ---- Farm log: one log a year, each entry has a type, a date and a place ----
+const LOGT = (() => {
+  const TYPES = { plant: ['Planted', '#2F6B45', '#FFFDF7'], pick: ['Picked', '#D9482B', '#FFFDF7'], note: ['Note', '#B9D3DE', '#1D2033'] };
+  const PLACE = [['garden', 'Garden', 'Garden bed '], ['house', 'Greenhouse', 'Greenhouse bed '], ['berry', 'Berries', ''], ['orch', 'Fruit trees', ''], ['coop', 'Animals', '']];
+  const UNITS = [['lb', 'lb'], ['kg', 'kg'], ['each', 'each'], ['bunch', 'bunches'], ['dozen', 'dozen']];
+  // What animals give, then the animals themselves, for notes: id, name, animal, usual unit.
+  const FARM = [['eggs', 'Eggs', 'hens', 'dozen'], ['honey', 'Honey', 'bees', 'lb'], ['pork', 'Pork', 'pigs', 'lb'], ['chicken', 'Chicken', 'hens', 'lb'], ['hens', 'Chickens', 'hens', ''], ['pigs', 'Pigs', 'pigs', ''], ['bees', 'Bees', 'bees', '']];
+  // The same groups as the Water tab, plus animals.
+  const GROUPS = [['out', 'Outdoor veggies'], ['house', 'Greenhouse'], ['berry', 'Berries'], ['tree', 'Fruit trees'], ['ani', 'Animals']], grp = (e) => ({ garden: 'out', berry: 'berry', orch: 'tree', coop: 'ani' }[e.area] || 'house');
+  const where = (e) => { const p = PLACE.find((x) => x[0] === e.area); return !p ? '' : e.bed ? p[2] + e.bed : p[1]; };
+  const say = (n, u) => { const v = Math.round(n * 10) / 10; return v + ' ' + (u === 'each' ? 'pieces' : u === 'bunch' ? (v === 1 ? 'bunch' : 'bunches') : u); };
+  // Weights add up in pounds. Anything counted another way keeps its own total.
+  const tally = (l) => { const t = {}; l.forEach((e) => { const kg = e.unit === 'kg', u = kg ? 'lb' : e.unit; t[u] = (t[u] || 0) + (kg ? e.amt * 2.20462 : e.amt); }); return t; };
+  const total = (l) => { const t = tally(l); return ['lb', 'each', 'bunch', 'dozen'].filter((u) => t[u]).map((u) => say(t[u], u)).join(', '); };
+  // Example entries, so the calendar and totals have something to show.
+  let k = 0; const EX = [], add = (date, type, place, crop, amt, unit, note) => { const [area, bed] = place.split(':'); EX.push({ id: 'x' + k++, date, type, area, bed: bed ? +bed : 0, crop: crop || '', amt: amt || 0, unit: unit || '', note: note || '', pics: [] }); };
+  const row = (y, place, crop, plant, unit, picks, note) => { if (plant) add(plant.length > 5 ? plant : y + '-' + plant, 'plant', place, crop, 0, '', note); picks.forEach(([d, a, n]) => add(y + '-' + d, 'pick', place, crop, a, unit, n)); };
+  row(2026, 'garden:1', 'garlic', '2025-10-04', 'lb', [['07-18', 22, 'Hung in the shed to cure.']], 'Hardneck, 6 inches apart.');
+  row(2026, 'garden:2', 'pea', '04-12', 'lb', [['06-20', 3], ['06-27', 5.5], ['07-04', 4]], 'Sown along the net.');
+  row(2026, 'garden:3', 'potato', '04-26', 'lb', [['07-25', 14, 'New potatoes.'], ['09-12', 96]], 'Hilled twice.');
+  row(2026, 'garden:4', 'carrot', '05-02', 'lb', [['07-30', 9], ['09-05', 18], ['10-03', 31]], '');
+  row(2026, 'garden:5', 'bean', '05-22', 'lb', [['07-22', 6], ['07-31', 9.5], ['08-10', 8]], '');
+  row(2026, 'garden:6', 'corn', '05-24', 'each', [['08-20', 48], ['08-27', 36]], '');
+  row(2026, 'garden:7', 'squash', '05-23', 'lb', [['07-16', 11], ['08-02', 19], ['08-22', 24], ['09-15', 17]], '');
+  row(2026, 'garden:8', 'cabbage', '04-18', 'lb', [['07-28', 28], ['09-26', 35]], 'Netted the same day for cabbage worms.');
+  row(2026, 'garden:5', 'onion', '04-15', 'lb', [['08-15', 44]], '');
+  row(2026, 'garden:3', 'beet', '05-05', 'lb', [['07-12', 8], ['09-20', 21]], '');
+  row(2026, 'garden:2', 'radish', '08-08', 'bunch', [['09-10', 12]], 'Second crop, after the peas.');
+  row(2026, 'house:1', 'tomato', '05-01', 'lb', [['07-08', 6, 'First ripe ones.'], ['07-24', 21], ['08-09', 38], ['08-25', 44], ['09-14', 29], ['10-05', 16]], 'Buried deep, one stake each.');
+  row(2026, 'house:2', 'pepper', '05-08', 'lb', [['07-29', 7], ['08-23', 15], ['09-18', 12]], '');
+  row(2026, 'house:3', 'cucumber', '05-06', 'lb', [['06-30', 9], ['07-14', 17], ['08-01', 20], ['08-18', 13]], '');
+  row(2026, 'house:3', 'lettuce', '03-15', 'each', [['05-02', 14], ['05-16', 18]], '');
+  row(2026, 'house:1', 'spinach', '03-10', 'lb', [['04-25', 4], ['05-10', 5]], '');
+  row(2026, 'house:2', 'melon', '05-15', 'lb', [], 'Slow start, never set fruit.');
+  row(2026, 'berry', 'strawberry', '', 'lb', [['06-14', 8], ['06-22', 13], ['07-01', 7]], '');
+  row(2026, 'berry', 'raspberry', '', 'lb', [['07-10', 9], ['07-19', 14], ['07-28', 6]], '');
+  row(2026, 'orch', 'apricot', '', 'lb', [['07-27', 32]], ''); row(2026, 'orch', 'peach', '', 'lb', [['08-14', 41]], '');
+  row(2026, 'orch', 'plum', '', 'lb', [['08-30', 37]], ''); row(2026, 'orch', 'apple', '', 'lb', [['09-19', 74], ['10-08', 118]], '');
+  row(2026, 'coop', 'eggs', '', 'dozen', [['03-31', 14], ['06-30', 38], ['09-30', 33]], '');
+  row(2026, 'coop', 'honey', '', 'lb', [['07-25', 24], ['08-19', 31, 'Darker than the July honey.']], ''); add('2026-05-18', 'note', 'coop', 'bees', 0, '', 'Added the first honey box.');
+  add('2026-05-29', 'note', 'house:1', 'tomato', 0, '', 'Aphids on the lower leaves. Rinsed them off and moved the fan closer.'); add('2026-07-06', 'note', 'garden', '', 0, '', 'Put straw mulch on every bed before the heat.'); add('2026-09-28', 'note', 'garden', '', 0, '', 'First frost. Covered the squash overnight.');
+  row(2025, 'garden:4', 'potato', '04-28', 'lb', [['09-14', 82]], ''); row(2025, 'garden:1', 'carrot', '05-04', 'lb', [['09-08', 41]], ''); row(2025, 'house:3', 'tomato', '05-03', 'lb', [['07-20', 24], ['08-16', 59], ['09-10', 40]], ''); row(2025, 'garden:6', 'squash', '05-25', 'lb', [['08-05', 33], ['09-01', 29]], ''); row(2025, 'garden:5', 'onion', '04-19', 'lb', [['08-18', 36]], ''); row(2025, 'orch', 'apple', '', 'lb', [['09-24', 160]], ''); row(2025, 'berry', 'raspberry', '', 'lb', [['07-16', 21]], '');
+  return { TYPES, PLACE, UNITS, FARM, GROUPS, grp, EX, where, say, tally, total };
+})();
+// ---- Bees: one hive through a year (day 0 is December 1, like the trees) ----
+const beeScene = (c, day, bad) => {
+  const { between, block, sunny, tips } = KIT, { i, st } = between(c, day), b = bad ? st.b : '', sky = [], out = [], an = {}, K = st.k, snow = K === 'winter';
+  const add = (d, f, w, s) => out.push({ d, f: f || 'none', s: s || INK, w: w || 1.8 });
+  sunny((d, f) => sky.push({ d, f: f || 'none', s: INK, w: 1.6 }), snow ? '#EADFC2' : '');
+  block(add, snow ? '#F4F6F8' : K === 'feed' || K === 'close' ? '#B9BF85' : '#A9C58B', snow);
+  if (!snow) for (const [x, y] of [[100, 300], [128, 320], [268, 324], [304, 298], [118, 276], [286, 280]]) add(`M${x} ${y}l-3 -8M${x} ${y}v-10M${x} ${y}l4 -7`, 'none', 1.5, '#4F7A3E');
+  const bloom = { build: '#FBE3E6', swarm: '#F2B33D', flow: '#B58AC9' }[K];
+  if (bloom) for (const [x, y] of [[84, 298], [112, 314], [140, 332], [282, 316], [308, 300], [262, 334]]) { add(`M${x} ${y}v-16`, 'none', 1.6, '#4F7A3E'); add(circ(x, y - 19, 5.5), bloom, 1.2); add(circ(x, y - 19, 1.8), '#8A5A3A', .5); }
+  const face = (x, y, w, h, l, r, t) => { add(`M${x} ${y}L${x - w} ${y - w / 2}V${y - w / 2 - h}L${x} ${y - h}Z`, l, 2); add(`M${x} ${y}L${x + w} ${y - w / 2}V${y - w / 2 - h}L${x} ${y - h}Z`, r, 2); add(`M${x} ${y - h}L${x - w} ${y - w / 2 - h}L${x} ${y - w - h}L${x + w} ${y - w / 2 - h}Z`, t, 2); };
+  const wrap = snow || K === 'close', L = wrap ? '#4B5060' : '#FFFDF7', R = wrap ? '#383C4A' : '#E6DDC8', W = 58;
+  let y = 338; face(195, 346, 64, 8, '#9A7450', '#7E5C3C', '#B98D5E');
+  // Two brood boxes, then honey boxes on top in summer.
+  const honey = { swarm: 1, flow: 3, harvest: 2 }[K] || 0;
+  if (b === 'bear') { face(112, 330, 40, 30, L, R, '#D9B26A'); add('M88 288l30 15M96 284l30 15M104 280l30 15', 'none', 1.6, '#8A5A2A'); add('M262 338l34 -14l4 10l-34 14ZM238 352l30 -6l2 9l-30 6Z', '#E0A63A', 1.6); an.smash = [112, 292]; }
+  for (let k = 0; k < (b === 'bear' ? 1 : 2); k++) { face(195, y, W, 38, L, R, '#D9B26A'); add(`M${195 - 34} ${y - 38}l12 6`, 'none', 4); add(`M${195 + 34} ${y - 38}l-12 6`, 'none', 4); if (!k) an.brood = [168, y - 34]; y -= 38; }
+  for (let k = 0; k < honey; k++) { face(195, y, W, 24, '#F2B33D', '#D9962A', '#E8C36A'); if (!k) an.honey = [226, y - 28]; y -= 24; }
+  if (K === 'first' || K === 'feed') { add(`M${175} ${y - 34}v-26q20 -10 40 0v26q-20 10 -40 0Z`, '#F8E2A6', 2); add(`M173 ${y - 60}q22 -12 44 0v-9q-22 -12 -44 0Z`, '#9AA0AC', 1.8); an.jar = [210, y - 48]; }
+  else { face(195, y + 3, 63, 9, '#9AA0AC', '#7C828F', snow ? '#F4F6F8' : '#C5CAD2'); an.lid = [212, y - 38]; if (snow && !b) add(`M132 ${y - 38}q30 -26 63 -30q34 4 63 30q-30 20 -63 32q-32 -12 -63 -32Z`, '#F4F6F8', 1.6); }
+  const small = ['winter', 'first', 'harvest', 'feed', 'close'].includes(K) && b !== 'rob'; add(small ? 'M176 326l12 6v6l-12 -6Z' : 'M152 314l36 18v6l-36 -18Z', INK, 1); an.door = [174, 326];
+  const bee = (x, y0, q) => { add(circ(x - 1, y0 - 5, 4.4, 3), '#FFFFFF', 1); add(circ(x, y0, 6, 4), q || '#F2B33D', 1.3); add(`M${x - 1.5} ${y0 - 3.5}v7M${x + 2} ${y0 - 3.5}v7`, 'none', 1.5); };
+  const n = { winter: 0, first: 3, build: 6, swarm: 9, flow: 11, harvest: 8, feed: 5, close: 1 }[K];
+  if (b !== 'light' && b !== 'mice') [[140, 306], [108, 262], [150, 284], [90, 226], [126, 208], [286, 250], [96, 180], [304, 206], [72, 270], [280, 170], [116, 146]].slice(0, n).forEach(([x, y0]) => bee(x, y0)); an.bees = [108, 262];
+  if (b === 'light') { add('M112 296V214M100 228l12 -14l12 14', 'none', 4, '#D9482B'); an.sign = [112, 214]; }
+  if (b === 'queen') { add('M92 214h54v44h-54Z', '#D9B26A', 2); for (let x = 99; x < 144; x += 9) for (let q = 221; q < 256; q += 9) add(circ(x, q, 3), '#8A5A2A', .6); an.sign = [120, 232]; }
+  if (b === 'swarm') { add('M318 118Q296 128 262 122', 'none', 6, '#9A7450'); for (let k = 0; k < 26; k++) bee(284 + ((k * 13) % 34) - 17, 132 + k * 2.1); an.sign = [288, 160]; }
+  if (b === 'hot') { for (let k = 0; k < 24; k++) bee(148 + ((k * 11) % 40), 300 + ((k * 7) % 34) + ((k * 11) % 40) * .4); an.sign = [168, 318]; }
+  if (b === 'rob') { for (let k = 0; k < 14; k++) bee(126 + ((k * 17) % 60), 286 + ((k * 13) % 44), k % 2 ? '#C9783E' : ''); an.sign = [156, 308]; }
+  if (b === 'mites') { add(circ(98, 214, 40, 26), '#F2B33D', 2.4); add('M84 190v48M104 189v50M122 194v40', 'none', 6); add(circ(80, 186, 24, 14), '#FFFFFF', 1.8); for (const [x, y0] of [[94, 206], [113, 220], [74, 220]]) add(circ(x, y0, 6, 4.6), '#9B2D1A', 1.4); an.sign = [113, 220]; }
+  if (b === 'mice') { add('M104 330q6 -18 26 -14q16 4 16 16q-20 8 -42 -2Z', '#8A6A55', 1.8); add('M146 330q16 2 22 -8', 'none', 2.4, '#8A6A55'); add(circ(112, 318, 5), '#C9A58F', 1.4); add(circ(108, 326, 1.4), INK, .5); an.sign = [126, 320]; }
+  const words = (b ? [[st.p, b === 'bear' ? 'smash' : 'sign']] : st.l).map(([w, k]) => { const [x, y0] = an[k] || an.lid || an.brood; return [w, k === 'door' ? 'bl' : 'tr', x, y0]; });
+  return { i, st, sky, shapes: out, ...tips(words), zoom: '' };
+};
+const BC = 'https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/animal-production/bee-assets/';
+ANI.bee = (() => { const { Z, DZ } = KIT; return { id: 'bee', name: 'Bees', sub: 'One hive through the year', year: 1, draw: beeScene, keys: ['Warmth', 'Space', 'Food', 'Mites'], end: 364,
+  src: [['Government of BC, beekeeping calendar', BC + 'api_fs103.pdf'], ['Government of BC, spring management', BC + 'api_fs401.pdf'], ['Government of BC, summer management', BC + 'api_fs406.pdf'], ['Government of BC, checking for varroa mites', BC + 'api_fs222.pdf'], ['Government of BC, varroa control', BC + 'api_fs221.pdf'], ['Government of Manitoba, 2026 treatment guide', 'https://www.gov.mb.ca/agriculture/crops/apiary/pubs/honey-bee-health-treatment-guide.pdf'], ['Government of Ontario, treatment options', 'https://www.ontario.ca/page/treatment-options-honey-bee-pests-and-diseases-ontario'], ['VarroxSan maker, questions and answers', 'https://www.vita-europe.com/beehealth/wp-content/uploads/VarroxSan-FAQ-Apr-2026.pdf'], ['University of Minnesota Bee Lab, varroa', 'https://beelab.umn.edu/varroa-mite-testing']],
+  st: [
+    Z(0, 'winter', 'Winter cluster', 'The bees huddle around the queen and live on stored honey.', ['They heat themselves. Keep the hive shut', 'A small entrance, kept clear', 'The honey stored in fall', 'Nothing to do now'], ['Clear dead bees from the entrance.', 'Check the weight of the hive without opening it.', 'Order bees, queens and equipment.'], 'light', 'Running out of food', 'The hive lifts easily when you tip it.', 'On a mild day, put dry white sugar on top of the inner cover.', '', [['Keep it shut', 'lid'], ['Keep this clear', 'door']]),
+    Z(DZ(3, 1), 'first', 'First look inside', 'The queen is laying again, and food runs down fast.', ['Open only on a mild, calm day', 'Entrance reducer on', 'Thin syrup, equal sugar and water, from mid-March', 'First count of the year'], ['Count mites on the first day mild enough to open the hive.', 'Look for eggs and young brood.', 'Clean the floor of the hive.', 'New to bees? Register before they arrive.'], 'queen', 'No queen', 'No eggs or young brood in the comb.', 'Order a new queen, or ask your local apiary inspector what to do.', '', [['Spring syrup', 'jar'], ['Small entrance', 'door']]),
+    Z(DZ(4, 8), 'build', 'Building up', 'Numbers climb with the first blossom. New package bees arrive in April.', ['Open on mild days', 'Two brood boxes for a wintered hive', 'New bees need a gallon of syrup a week, or more', 'Count in April. Treat if over 1 in 100 bees'], ['Check the hive every 10 to 14 days.', 'Give new bees a pollen patty every two weeks.', 'Switch on the bear fence.'], 'bear', 'Bear damage', 'Boxes are knocked over and combs are eaten.', 'Put up an electric fence before the bees arrive. WildSafeBC calls it the best protection.', '', [['Brood boxes', 'brood']]),
+    Z(DZ(5, 10), 'swarm', 'Swarm season', 'A crowded hive may leave with its old queen.', ['Comfortable outdoors', 'Add a honey box before they need it', 'Feed until nectar comes in, then stop', 'Count in May. Treat if over 1 in 100 bees'], ['Look for queen cells at each check.', 'Add the first honey box above a queen excluder.'], 'swarm', 'Swarming', 'Queen cells appear, then a ball of bees hangs in a tree.', 'Give them more room early. A hive that is very full can be split in two.', '', [['First honey box', 'honey'], ['Queen below', 'door']]),
+    Z(DZ(6, 18), 'flow', 'Honey flow', 'The main flow peaks in July. Boxes can fill quickly.', ['Afternoon shade helps', 'Add boxes as they fill', 'Nectar. Do not feed syrup now', 'Count in June and July. Treat if over 2 in 100 bees'], ['Keep a shallow dish of water with stones close by.', 'Leave room above the brood.', 'Take combs once about two thirds is capped.'], 'hot', 'Bees hanging outside', 'A clump of bees covers the front on a hot evening.', 'This is often just cooling. Offer water and shade, and check that they have enough room.', '', [['Honey boxes', 'honey'], ['Busy entrance', 'door']]),
+    Z(DZ(8, 8), 'harvest', 'Honey harvest', 'The flow ends, and the last boxes come off, mostly in the second half of August.', ['Work early or near sunset', 'Take off empty boxes', 'Leave their winter honey', 'Count in early August. Treat if over 2 in 100 bees'], ['Do the August mite count. It matters most, because winter bees are raised next.', 'Take the surplus honey and leave the brood boxes alone.', 'Put the entrance reducer back, unless Formic Pro is on.', 'Log each harvest under Animals.'], 'rob', 'Robbing', 'Bees fight at the entrance and poke at every crack.', 'Narrow the entrance and keep honey covered. Work early in the morning or near sunset.', '', [['Last honey', 'honey'], ['Reduce this', 'door']]),
+    Z(DZ(9, 5), 'feed', 'Feed for winter', 'The bees raised now have to last until spring.', ['Cool nights are fine', 'Back to two brood boxes', '50 to 80 lb of stored honey each', 'Count in September and October. Treat if over 1 in 100 bees'], ['Finish any mite treatment while the days are still mild.', 'Do not feed inside the hive while Formic Pro is on.', 'Finish feeding by late October.', 'Join or give up very weak hives before winter.'], 'mites', 'Varroa mites', 'More than 1 mite for every 100 bees in fall, which is more than 3 in a sample of 300.', 'Formic Pro is the quicker choice now, if the day is 10 to 29.5 °C. Count again after the treatment to check that it worked.', '', [['Fall syrup', 'jar'], ['Small entrance', 'door']]),
+    Z(DZ(11, 1), 'close', 'Closed for winter', 'Wrapped, fed and left alone.', ['Wrap the hive in colder areas', 'A small entrance with a mouse guard', 'Feeding is finished', 'If needed, oxalic acid once, when there is no brood'], ['Keep the bear fence on until bears are denned.', 'Clean and store spare boxes.'], 'mice', 'Mice', 'Chewed comb and droppings on the floor.', 'Fit a metal mouse guard over the entrance in fall.', '', [['Winter wrap', 'brood'], ['Mouse guard', 'door']])] }; })();
+const BEEINFO = [
+  { h: 'Before you get bees', items: ['Everyone who keeps bees in BC must register, and so must each place with hives.', 'The province has regional apiary inspectors who can visit.'], src: 'Government of BC', url: 'https://www2.gov.bc.ca/gov/content/industry/agriculture-seafood/animals-and-crops/animal-production/bees/apiculturist-inspectors' },
+  { h: 'Keep bears out', items: ['An electric fence around the hives is the best protection.', 'It works for the chickens and fruit trees too.'], src: 'WildSafeBC', url: 'https://wildsafebc.com/wp-content/uploads/2021/02/Urban-Chickens-Bees-and-Electric-Fencing.pdf' },
+  { h: 'Count mites, all season', items: ['Count every 4 to 6 weeks. Shake about 300 bees, or half a cup, in icing sugar and count the mites that fall.', 'The slider page shows when to count and when to start VarroxSan or Formic Pro.'], src: 'Government of BC', url: BC + 'api_fs222.pdf' }];
+// ---- Varroa: when to count, and when each treatment can start (days from December 1) ----
+const MITE = (() => { const { DZ } = KIT;
+  return { counts: [[3, 20], [4, 15], [5, 12], [6, 10], [7, 10], [8, 5], [9, 5], [10, 5]].map(([a, b]) => DZ(a, b)), formic: [[DZ(4, 15), DZ(6, 20)], [DZ(8, 15), DZ(9, 30)]], varrox: [[DZ(4, 20), DZ(8, 20)]],
+    limit: (d) => d >= DZ(6, 15) && d < DZ(9, 1) ? 2 : 1, season: [DZ(3, 1), DZ(10, 31)], hot: [DZ(6, 21), DZ(8, 14)], late: [DZ(8, 21), DZ(9, 30)] }; })();
+// ---- Research: example answers, each written from the linked pages (read 23 December 2026) ----
+const RES = [
+  { id: 'codling', q: 'How do I control codling moth without spraying?', w: 'codling moth worm apple pear bag', a: 'Clean up and cover up. Take wormy fruit off quickly, and bag young fruit before the worms get in.', pts: [['Check fruit every 1 to 2 weeks, starting 6 to 8 weeks after bloom. Remove any with holes.', 1], ['Bag fruit at 1 to 2.5 cm across, and leave one in each cluster.', 1], ['Crush infested fruit, or drown it in soapy water for at least a week.', 0], ['Clear old wood and props from around the trees. The moths spend winter there.', 0]], diff: 'BC suggests cardboard trunk bands from mid-June, burned and replaced in mid-July. California no longer suggests them for home gardens, because forgotten bands raise more moths.', src: [['Government of BC, Codling moth', 'Canada', 'https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/phu-codling-moth.pdf'], ['University of California, Codling moth', 'United States', 'https://ipm.ucanr.edu/home-and-landscape/codling-moth/']] },
+  { id: 'manure', q: 'Can I use pig manure on my vegetable beds?', w: 'pig manure compost fertilizer vegetable safe', a: 'No. Keep it for ornamental plants, even after composting.', pts: [['Pigs can carry roundworms, and composting does not always kill the eggs.', 0], ['Keep pig manure in its own compost pile.', 0], ['For other raw manure, wait 120 days before you harvest crops that touch the soil, and 90 days for the rest.', 1]], diff: '', src: [['University of Maine, Swine ascarids', 'United States', 'https://extension.umaine.edu/publications/1120e/'], ['Utah State University, Manure and compost', 'United States', 'https://extension.usu.edu/yardandgarden/research/sustainable-manure-and-compost-application']] },
+  { id: 'varroa', q: 'When should I treat my bees for varroa mites?', w: 'bee bees varroa mite honey hive', a: 'When a count goes over the limit for the season. That is about 1 mite for every 100 bees in spring and fall, and 2 in August. Count every 4 to 6 weeks.', pts: [['Test about 300 bees with icing sugar or an alcohol wash.', 0], ['Levels often rise in late summer and early fall.', 0], ['Formic Pro needs days of 10 to 29.5 °C and takes 14 or 20 days.', 1], ['VarroxSan strips stay in for 42 to 56 days.', 1]], diff: 'Manitoba acts at more than 1 in 100 bees in spring and early fall. Ontario acts at more than 1 in May and 2 in August. The older BC factsheet waits for about 3.', src: [['Government of BC, Varroa detection', 'Canada', BC + 'api_fs222.pdf'], ['Government of Manitoba, 2026 treatment guide', 'Canada', 'https://www.gov.mb.ca/agriculture/crops/apiary/pubs/honey-bee-health-treatment-guide.pdf'], ['Government of Ontario, Treatment options', 'Canada', 'https://www.ontario.ca/page/treatment-options-honey-bee-pests-and-diseases-ontario']] },
+  { id: 'ber', q: 'Why do my tomatoes rot at the bottom?', w: 'tomato tomatoes blossom end rot bottom black calcium', a: 'It is likely blossom end rot. The fruit runs short of calcium, often because the soil swings between wet and dry.', pts: [['Water regularly so the soil stays evenly moist.', 0], ['Mulch to hold the moisture.', 0], ['Go easy on nitrogen, and feed by a soil test.', 0], ['Do not dig within 30 cm of the stem.', 0]], diff: '', src: [['University of Minnesota, Tomato disorders', 'United States', 'https://extension.umn.edu/plant-diseases/tomato-disorders']] },
+  { id: 'club', q: 'How long do I rotate cabbages after clubroot?', w: 'clubroot club root cabbage broccoli kale brassica rotation', a: 'Keep the whole cabbage family out of that bed for 5 to 7 years. This lowers the disease but does not clear it.', pts: [['The spores can live in soil for close to 20 years.', 0], ['Acid soil below pH 6.5 makes it worse.', 0], ['Clean soil off tools and boots before you move to another bed.', 0]], diff: 'Ontario notes that liming to pH 7.2 or higher has worked in some places but not all.', src: [['University of Minnesota, Clubroot', 'United States', 'https://extension.umn.edu/plant-diseases/clubroot'], ['Government of Ontario, Clubroot', 'Canada', 'https://www.ontario.ca/page/clubroot']] },
+  { id: 'garlic', q: 'When do I plant and harvest garlic here?', w: 'garlic plant planting harvest cure', a: 'In the Southern Interior, plant from September to mid-October and harvest the next summer.', pts: [['Set cloves 3 to 5 cm deep and 7 to 12 cm apart, with the point up.', 0], ['Leave at least 20 cm between rows.', 0], ['A straw mulch 10 cm thick keeps weeds down.', 0], ['Hang bundles of 10 to 15 plants somewhere airy to cure.', 1]], diff: 'BC says to harvest when the tops begin to yellow. Ontario says to wait until 30 to 50% of the leaves have died back.', src: [['Government of BC, Garlic production guide', 'Canada', 'https://www2.gov.bc.ca/gov/content/industry/agriculture-seafood/animals-and-crops/crop-production/vegetables-production-guides/garlic'], ['Government of Ontario, Garlic production', 'Canada', 'https://www.ontario.ca/page/garlic-production']] }
+];
+// Web addresses that only governments, universities and world bodies use, by region.
+const RSITES = { ca: ['Canada', ['gc.ca', 'canada.ca', 'gov.bc.ca', 'alberta.ca', 'ontario.ca', 'ubc.ca', 'uoguelph.ca', 'usask.ca', 'ualberta.ca']], us: ['United States', ['edu', 'gov']], eu: ['UK and Europe', ['ac.uk', 'gov.uk', 'europa.eu', 'wur.nl', 'inrae.fr', 'teagasc.ie']], au: ['Australia and NZ', ['edu.au', 'gov.au', 'ac.nz', 'govt.nz']], ot: ['Asia, Africa, Americas', ['ac.in', 'gov.in', 'ac.jp', 'go.jp', 'ac.za', 'gov.za', 'embrapa.br']], un: ['World bodies', ['fao.org', 'cgiar.org', 'who.int']] };
+const RALL = ['gc.ca', 'canada.ca', 'gov.bc.ca', 'ubc.ca', 'uoguelph.ca', 'edu', 'gov', 'ac.uk', 'gov.uk', 'europa.eu', 'wur.nl', 'edu.au', 'gov.au', 'govt.nz', 'ac.in', 'ac.jp', 'ac.za', 'embrapa.br', 'fao.org', 'cgiar.org'];
+const rsUrl = (q, k) => 'https://www.google.com/search?q=' + encodeURIComponent(q.trim() + ' (' + (k === 'all' ? RALL : RSITES[k][1]).map((x) => 'site:' + x).join(' OR ') + ')');
+const rsFind = (q) => { const l = q.toLowerCase().split(/[^a-z]+/).filter((x) => x.length > 2 && !['how', 'the', 'can', 'and', 'for', 'when', 'what', 'why', 'does', 'with', 'should', 'use', 'plant', 'harvest', 'planting'].includes(x)); return RES.map((r) => ({ r, n: l.filter((x) => r.w.split(' ').some((y) => y === x || (x.length > 3 && y.startsWith(x)) || (y.length > 3 && x.startsWith(y)))).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).map((x) => x.r); };
+// ---- Storing: checkboxes, and tested ways to keep each crop. how = [method, what to do, page] ----
+const STO = (() => {
+  const N = 'https://nchfp.uga.edu/how/', F = (p) => N + 'freeze/' + p + '/', V = 'vegetable/freezing-', R = 'fruits/freezing-', CV = N + 'can/canning-vegetables-and-vegetable-products/', CF = N + 'can/canning-fruits-and-fruit-products/', PV = N + 'pickle/vegetable-pickles/', J = N + 'make-jam-jelly/', DV = 'https://extension.colostate.edu/resource/drying-vegetables/', LE = N + 'dry/recipes/vegetable-leathers/', FL = N + 'dry/recipes/fruit-leathers/', DF = 'https://uaf.edu/ces/publications/database/food/files/pdfs/FNH-00745_Drying-Fruit-Vegetable-08-02-24.pdf', KP = 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/harvesting-and-storing-home-garden-vegetables', AP = 'https://extension.oregonstate.edu/catalog/fs-147-picking-storing-apples-pears', GA = 'https://extension.oregonstate.edu/food/preservation/preserving-garlic', FR = N.replace('how/', '') + 'blog/fresh-not-frozen';
+  const BOX = [['fresh', 'Eaten fresh'], ['can', 'Canned'], ['freeze', 'Frozen'], ['dry', 'Dried'], ['cellar', 'Root cellar'], ['pickle', 'Pickled'], ['ferment', 'Fermented'], ['jam', 'Jam or sauce'], ['fdry', 'Freeze-dried'], ['gift', 'Shared or sold']];
+  const PC = 'Needs a pressure canner. A boiling water bath is not safe for this.', BL = 'Blanch, cool quickly, then freeze.', fr = (p, t) => ['freeze', t || BL, F(p)], dr = (t) => ['dry', t, DV], pc = (p, t) => ['can', (t ? t + ' ' : '') + PC, CV + p + '/'];
+  const X = {
+    tomato: { how: [['can', 'Boiling water canner, with lemon juice or citric acid added to every jar.', N + 'can/how-do-i-can-tomatoes/tomato-acidification-directions/'], fr(V + 'tomatoes', 'Freeze whole or cooked. Best for sauces and soup.'), dr('Peel, slice and dry until crisp.'), ['jam', 'Spiced tomato jam sets with pectin.', J + 'jams/tomato-jam-spiced-pectin/'], ['pickle', 'Use up green ones as dill pickles.', PV + 'kosher-style-dill-green-tomato-pickles/']], idea: ['Tomato leather', 'Cook tomatoes down to a thick puree, spread it thin and dry it at 60 °C. Tear off strips for soup.', LE] },
+    pepper: { how: [fr(V + 'bell-or-sweet-peppers', 'Cut and freeze. No long preparation.'), dr('Cut in strips and dry until brittle.'), pc('peppers'), ['pickle', 'Marinate or pickle in vinegar.', PV + 'marinated-peppers/']], idea: ['Golden pepper jelly', 'A sweet and tangy jelly for cheese or roast meat.', J + 'jellies/golden-pepper-jelly/'] },
+    eggplant: { no: 'No tested home canning method was found.', how: [fr(V + 'eggplant'), dr('Blanch thin slices, then dry until leathery.')], idea: ['Dried eggplant slices', 'Dry 6 mm slices, then soak them for stews and pasta.', DV] },
+    cucumber: { no: 'Can them only as pickles.', nof: 'They turn limp after thawing.', how: [['pickle', 'Quick dill or bread and butter pickles.', N + 'pickle/cucumber-pickles/quick-fresh-pack-dill-pickles/'], ['ferment', 'Dill pickles soured slowly in salt brine.', N + 'ferment/recipes/dill-pickles/']], idea: ['Fermented dill pickles', 'Time in salt brine makes most of the sour taste, instead of a lot of vinegar.', N + 'ferment/recipes/dill-pickles/'] },
+    squash: { warn: 'Never can zucchini or mashed pumpkin. Freeze them instead.', how: [['cellar', 'Winter squash only. Cool and dry at 10 to 15 °C, 2 to 6 months.', KP], fr(V + 'summer-squash'), dr('Dry thin slices until brittle.'), pc('pumpkins-and-winter-squash-cubed', 'Winter squash in cubes only.'), ['pickle', 'Bread and butter zucchini.', PV + 'pickled-bread-and-butter-zucchini/']], idea: ['Zucchini in pineapple juice', 'Mild zucchini takes on the pineapple flavour, and it has a tested canning recipe.', CF + 'zucchini-pineapple/'] },
+    melon: { no: 'Can melon only as pickles, with a tested recipe.', how: [fr(R + 'melons', 'Freeze in pieces and eat while still a little icy.'), ['pickle', 'Spiced cantaloupe pickles.', N + 'pickle/fruit-pickles/cantaloupe-pickles/']], idea: ['Watermelon rind pickles', 'Turns the part you would compost into a sweet pickle.', N + 'pickle/fruit-pickles/watermelon-rind-pickles/'] },
+    corn: { how: [fr(V + 'corn', 'Blanch first. Freeze on the cob or as kernels.'), dr('Blanch, cut off the kernels and dry until brittle.'), pc('corn-whole-kernel')], idea: ['Corn relish', 'A tangy pickled relish, with a tested recipe.', N + 'pickle/relishes-salads/pickled-corn-relish/'] },
+    potato: { how: [['cellar', 'Dark, damp and near 4 °C, about 6 months. Keep away from apples.', KP], dr('Blanch slices 7 minutes and dry until brittle.'), fr(V + 'new-irish-potatoes'), pc('potatoes-white-cubed-or-whole')], idea: ['Dried potato slices', 'Light to store, and ready to soak for scalloped potatoes or soup.', DV] },
+    broccoli: { no: 'No tested home canning method was found.', how: [fr(V + 'broccoli'), dr('Blanch, then dry until crisp.')], idea: ['Dried broccoli', 'Crumble it into soup, eggs or rice.', DV] },
+    cabbage: { no: 'Can it only as sauerkraut or relish.', how: [['cellar', 'Cold and damp at 0 to 4 °C, up to 5 months.', KP], ['ferment', 'Sauerkraut needs only cabbage and salt.', N + 'ferment/recipes/sauerkraut/'], fr(V + 'cabbage-or-chinese-cabbage', 'Blanch and freeze. Good for cooked dishes.'), dr('Blanch thin strips and dry until brittle.')], idea: ['Sauerkraut', 'Shred, salt and pack it down. Weigh the cabbage so the salt is right.', N + 'ferment/recipes/sauerkraut/'] },
+    cauliflower: { no: 'Can it only as pickles.', how: [fr(V + 'cauliflower'), ['pickle', 'Pickle the florets in spiced vinegar.', PV + 'pickled-cauliflower-or-brussel-sprouts/'], dr('Blanch small pieces and dry until brittle.')], idea: ['Fall garden relish', 'Uses up mixed vegetables at the end of the season.', N + 'pickle/relishes-salads/fall-garden-relish/'] },
+    kale: { how: [fr(V + 'greens-including-spinach'), dr('Blanch and dry until crisp.'), pc('spinach-and-other-greens')], idea: ['Kale flakes', 'Dry it crisp, then crush it to stir into soup or eggs.', DV] },
+    lettuce: { no: 'Lettuce cannot be canned.', nof: 'It turns limp after thawing.', how: [['fresh', 'Keeps about a week, cold and damp.', KP]] },
+    radish: { no: 'No tested home canning method was found.', how: [['cellar', 'Tops off, cold and damp at 0 to 4 °C, about a month.', KP]], idea: ['Grow winter radishes', 'These are the kind suited to a root cellar. Sow some for fall.', 'https://extension.missouri.edu/publications/mp562'] },
+    spinach: { how: [fr(V + 'greens-including-spinach'), dr('Blanch and dry until crisp.'), pc('spinach-and-other-greens')], idea: ['Spinach flakes', 'Dry it crisp, then crush it into pasta dough or soup.', DV] },
+    chard: { how: [fr(V + 'greens-including-spinach'), dr('Blanch the leaves and dry until crisp.'), pc('spinach-and-other-greens')], idea: ['Chard flakes', 'Dry the leaves crisp and crush them for soup.', DV] },
+    beet: { how: [['cellar', 'Tops off, cold and damp at 0 to 4 °C, up to 5 months.', KP], ['pickle', 'Pickled beets in spiced vinegar.', PV + 'pickled-beets/'], fr(V + 'beets', 'Cook until tender, then freeze.'), dr('Cook first, then dry thin strips.'), pc('beets-whole-cubed-or-sliced')], idea: ['Dried beet strips', 'Cook, slice thinly and dry until brittle. Grind some for a natural red colour.', DV] },
+    carrot: { how: [['cellar', 'Tops off, cold and damp at 0 to 4 °C, up to 8 months.', KP], fr(V + 'carrots'), dr('Blanch thin slices and dry until brittle.'), pc('carrots-sliced-or-diced')], idea: ['Pickled carrots', 'Crunchy sticks in vinegar, with a tested canning recipe.', PV + 'pickled-carrots/'] },
+    onion: { how: [['cellar', 'Cure 2 to 4 weeks, then keep cold and dry, 4 months or more.', KP], dr('Dry thin slices until very brittle.'), fr(V + 'onions', 'Freeze for cooking. Some flavour is lost.'), ['pickle', 'Pickle small ones whole.', PV + 'pickled-pearl-onions/']], idea: ['Pepper and onion relish', 'Uses up onions that will not keep, such as soft or thick-necked ones.', N + 'pickle/relishes-salads/pickled-pepper-onion-relish/'], no: 'Can them only as pickles or relish.' },
+    leek: { no: 'No tested home canning method was found.', how: [['cellar', 'Cold and very damp, at 0 to 4 °C.', 'https://extension.missouri.edu/publications/mp562']] },
+    garlic: { warn: 'Never keep garlic in oil at room temperature. In the fridge it is safe for 4 days, then freeze it.', no: 'No tested home canning method was found for plain garlic.', how: [['cellar', 'Cool, dry and airy. Hardneck keeps up to 6 months, softneck up to 9.', GA], ['freeze', 'Chop it, or freeze whole unpeeled cloves.', GA], ['dry', 'Slice and dry at 60 °C until crisp.', GA], ['pickle', 'Peeled cloves in plain vinegar, kept in the fridge.', GA]], idea: ['Your own garlic powder', 'Dry slices until crisp, then grind. For garlic salt, mix 1 part with 4 parts salt.', GA] },
+    pea: { how: [fr(V + 'green-peas', 'Shell, blanch and freeze the day you pick.'), dr('Blanch and dry until hard and wrinkled.'), pc('peas-green-or-english-shelled')], idea: ['Dried peas for soup', 'Blanch and dry shelled peas until hard.', DV] },
+    bean: { how: [fr(V + 'beans-green-snap-or-wax'), pc('beans-snap-and-italian-pieces-green-and-wax'), dr('Blanch pieces and dry until brittle.'), ['pickle', 'Dilled beans, safe in a boiling water canner.', PV + 'dilled-beans/']], idea: ['Dilled beans', 'Crisp beans in dill vinegar. No pressure canner needed.', PV + 'dilled-beans/'] },
+    strawberry: { no: 'Whole strawberries do not can well. Make jam.', how: [fr(R + 'strawberries', 'Freeze whole on a tray, then bag.'), ['jam', 'Cooked jam with pectin.', J + 'jams/strawberry-jam-pectin/'], ['dry', 'Dry slices, or whole small ones.', DF]], idea: ['Uncooked freezer jam', 'Tastes like fresh fruit, because it is never boiled. Keep it in the freezer.', J + 'jams/berry-jam-uncooked/'] },
+    raspberry: { how: [fr(R + 'raspberries', 'Freeze on a tray, then bag.'), ['jam', 'Jam without added pectin.', J + 'jams/berry-jams-without-pectin/'], ['can', 'Whole berries in a boiling water canner.', CF + 'berries-whole/']], idea: ['Berry syrup', 'For pancakes, soda or yogurt, and it can be canned.', CF + 'berry-syrup/'] },
+    blackberry: { how: [fr(R + 'blackberries-or-dewberries', 'Freeze on a tray, then bag.'), ['jam', 'Jam with pectin.', J + 'jams/blackberry-jam-pectin/'], ['can', 'Whole berries in a boiling water canner.', CF + 'berries-whole/']], idea: ['Berry leather', 'Puree, spread thin and dry. Mix in applesauce to keep it soft.', FL] },
+    blueberry: { how: [fr(R + 'blueberries-or-huckleberries', 'Freeze on a tray, then bag.'), ['can', 'Whole berries in a boiling water canner.', CF + 'berries-whole/'], ['dry', 'Dry whole until no moisture shows.', DF]], idea: ['Spiced blueberry and peach jam', 'Two summer crops in one jar.', J + 'jams/blueberry-peach-jam-spiced-without-pectin/'] },
+    currant: { how: [fr(R + 'currants', 'Freeze on a tray, then bag.'), ['can', 'Whole berries in a boiling water canner.', CF + 'berries-whole/']], idea: ['Blueberry and currant jam', 'Sets without added pectin.', J + 'jams/blueberry-currant-jam-without-pectin/'] },
+    apple: { how: [['cellar', 'Just above freezing. Early kinds keep 2 months, late kinds 4 to 6. Keep away from potatoes.', AP], ['can', 'Applesauce or slices in a boiling water canner.', CF + 'applesauce/'], fr(R + 'apples', 'Slice, treat against browning and freeze for pies.'), ['dry', 'Slice in rings and dry until leathery.', DF], ['jam', 'Apple butter cooks down slowly with spice.', CF + 'apple-butter/']], idea: ['Apple chutney', 'Sweet, sour and spiced. Good with your own pork.', N + 'pickle/chutneys/apple-chutney/'] },
+    pear: { how: [['cellar', 'Just above freezing. Bartlett keeps 1 month, late kinds 4 or more. Then ripen indoors.', AP], ['can', 'Halves in a boiling water canner.', CF + 'pears-halved/'], ['dry', 'Slice and dry until leathery.', DF], fr(R + 'pears', 'Heat briefly in syrup, then freeze.')], idea: ['Pear relish', 'A tangy relish, and a good use for a big crop.', N + 'pickle/relishes-salads/pear-relish/'] },
+    plum: { how: [['can', 'Halved or whole, in a boiling water canner.', CF + 'plums-halved-or-whole/'], fr(R + 'plums', 'Halve, pit and freeze.'), ['jam', 'Jam without added pectin.', J + 'jams/plum-jam-without-pectin/']], idea: ['Plum conserve', 'A thick preserve for cheese or baking.', J + 'conserves/plum-conserve/'] },
+    apricot: { how: [['can', 'Halves in a boiling water canner.', CF + 'apricots-halved-or-sliced/'], ['dry', 'Halve, treat against browning and dry until leathery.', DF], fr(R + 'apricots', 'Halve, treat against browning and freeze.'), ['jam', 'Jam without added pectin.', J + 'jams/apricot-jam-without-pectin/']], idea: ['Apricot leather', 'Puree with a little lemon, spread thin and dry. Freeze the rolls to keep them a year.', FL] },
+    peach: { how: [['can', 'Yellow peaches only, in a boiling water canner. White ones are not acidic enough.', CF + 'peaches-halved-or-sliced/'], fr(R + 'peaches-or-nectarines', 'Peel, slice, treat against browning and freeze.'), ['jam', 'Peach jam with pectin.', J + 'jams/peach-jam-pectin/']], idea: ['Peach and apple salsa', 'A tested canning recipe that uses several of your crops.', N + 'can/canning-salsa/peach-apple-salsa/'] }
+  };
+  const WAYS = [['Root cellar', 'Roots and cabbage like it cold and damp. Onions and garlic like it cold and dry. Keep apples and pears away from the vegetables, because they make potatoes sprout.', 'https://extension.missouri.edu/publications/mp562', 'University of Missouri'], ['Freezing', 'The easiest start. Most vegetables need a quick boil first, called blanching.', N + 'freeze', 'National Center for Home Food Preservation'], ['Drying', 'About 60 °C in a dehydrator or oven. Dried food keeps 4 to 12 months somewhere cool and dark.', 'https://extension.umn.edu/food/preparing/cooking-at-home/food-preservation/drying', 'University of Minnesota'], ['Canning', 'Fruit, jam and pickles can go in a boiling water bath. Plain vegetables need a pressure canner. Use jars within a year.', 'https://www.canada.ca/en/health-canada/services/general-food-safety-tips/home-canning-safety.html', 'Health Canada'], ['Fermenting', 'Salt and time turn cabbage into sauerkraut and cucumbers into sour pickles.', N + 'ferment', 'National Center for Home Food Preservation'], ['Freeze-drying', 'Needs a home machine, and keeps food light and crisp. It does not kill germs, so handle food as you would fresh.', 'https://extension.umn.edu/preserving-and-preparing/freeze-drying-food', 'University of Minnesota']];
+  // Example ticks for the made-up harvest.
+  const EX = { '2026|tomato': ['fresh', 'can', 'jam'], '2026|potato': ['cellar'], '2026|carrot': ['cellar', 'freeze'], '2026|garlic': ['cellar', 'dry'], '2026|apple': ['fresh', 'cellar'], '2026|strawberry': ['fresh', 'jam'], '2026|bean': ['freeze', 'pickle'], '2025|apple': ['cellar'], '2025|potato': ['cellar'] };
+  return { BOX, X, WAYS, EX };
+})();
+// Seedling counts. kg: fresh kilograms available per person per year in Canada, before waste (2025 vegetables, 2023 potatoes, 2009 melons and fruit).
+// put: frozen and canned kilograms per person (2009). y: pounds per 10 ft of row, sp: inches between plants, rs: inches between rows, g: lowest allowed germination %, mo: months eaten fresh.
+const SEED = {
+  V: {
+    tomato: { kg: 6.44, put: 3.70, y: 30, sp: 24, rs: 43, g: 75 }, pepper: { kg: 4.17, y: 11.5, sp: 18, rs: 33, g: 55 }, eggplant: { kg: 0.75, y: 11, sp: 21, rs: 36, g: 60 },
+    cucumber: { kg: 2.15, y: 9, sp: 15, rs: 60, g: 80, mo: 5 }, squash: { kg: 2.53, y: 45, sp: 36, rs: 66, g: 75, note: 'The eating figure includes pumpkins. The count is small because one plant can give a lot. Grow at least one summer and one winter type.' },
+    melon: { kg: 2.99, y: 20, sp: 30, rs: 75, g: 75, old: 1, note: 'Counted as cantaloupes.' }, broccoli: { kg: 2.64, y: 5, sp: 18, rs: 27, g: 75 }, cabbage: { kg: 3.98, y: 17.5, sp: 15, rs: 27, g: 75 },
+    cauliflower: { kg: 1.44, y: 9, sp: 18, rs: 30, g: 75 }, kale: { kg: 0.56, y: 6, sp: 18, rs: 27, g: 75 }, lettuce: { kg: 7.24, y: 5, sp: 12, rs: 14, g: 80, mo: 6, note: 'Start a few every two weeks, not all at once.' },
+    spinach: { kg: 0.67, y: 5, sp: 4, rs: 9, g: 60 }, chard: { kg: 0.67, y: 10, sp: 9, rs: 24, g: 65, guess: 1, note: 'No eating figure was found for chard, so this assumes you eat as much as spinach.' },
+    onion: { kg: 9.38, y: 8.5, sp: 3, rs: 15, g: 70, note: 'You can sow several seeds in each cell and plant them out as a clump.' }, leek: { kg: 0.19, y: 7.5, sp: 5, rs: 21, g: 60 },
+    corn: { kg: 2.27, put: 1.89, y: 8.5, sp: 9, rs: 30, g: 75, d: 'seeds' }, potato: { kg: 55.56, y: 15, sp: 14, rs: 33, g: 100, d: 'seed pieces', note: 'The eating figure includes fries and chips.' },
+    radish: { kg: 0.28, y: 4, sp: 1, rs: 9, g: 75, mo: 6, d: 'seeds' }, beet: { kg: 1.02, y: 9, sp: 2.5, rs: 15, g: 65, d: 'seeds' }, carrot: { kg: 6.66, y: 8.5, sp: 1.75, rs: 9, g: 55, d: 'seeds' },
+    garlic: { kg: 0.59, y: 4, sp: 6, rs: 12, g: 100, d: 'cloves' }, pea: { kg: 0.20, put: 1.49, y: 4, sp: 2.5, rs: 21, g: 80, d: 'seeds' }, bean: { kg: 0.73, put: 1.27, y: 4, sp: 2, rs: 30, g: 70, d: 'seeds' }
+  },
+  // Fruit: per is pounds from one plant or tree, once it is grown.
+  F: [
+    ['apple', 12.08, 168, ''], ['pear', 2.19, 126, ''], ['peach', 1.18, 168, ''], ['plum', 0.74, 100, ''], ['apricot', 0.14, 0, 'No yield figure was found for apricots, but one grown tree should cover this.'],
+    ['strawberry', 3.29, 1.5, ''], ['blueberry', 1.16, 5, 'Plant at least two varieties for better fruit set.'], ['raspberry', 1.10, 4, 'The eating figure is frozen raspberries plus all fresh berries sold as "other", so it is a rough one.'],
+    ['blackberry', 0, 7.5, 'No separate eating figure found.'], ['currant', 0, 0, 'No separate eating or yield figure found.']
+  ],
+  calc(id, fam, extra, put) {
+    const v = SEED.V[id], lb = (v.kg * (v.mo || 12) / 12 + (put ? v.put || 0 : 0)) * fam * 2.2046, need = Math.max(1, Math.ceil(lb / (v.y / 120 * v.sp) - 1e-6));
+    const start = extra ? Math.max(need + 1, Math.ceil(need * (1 + extra / 100) - 1e-6)) : need;
+    return { v, lb, need, start, over: Math.round((start / need - 1) * 100), seeds: Math.ceil(start / (v.g / 100) - 1e-6), row: need * v.sp / 12, bed: need * v.sp / 12 * v.rs / 48 };
+  }
+};
+// ---- Daily to do list ----
+// g: group (g garden, f fruit, a pigs and chickens, b bees). a, b: first and last day, as [month, day] or ['L' or 'F', weeks from last or first frost].
+// ev: 0 = once a season, 1 = every day, more = comes back after that many days. go: the page it opens.
+const TODO = (() => {
+  const l = [], t = (g, ev, a, b, n, w, go) => l.push({ id: 't' + l.length, g, ev, a, b, n, w, go });
+  const YR = [[1, 1], [12, 31]], COLD = [[11, 15], [3, 15]], WARM = [[3, 16], [11, 14]], pig = ['animal', 'pig'], hen = ['animal', 'hen'], bee = ['animal', 'bee'], tab = (x) => ['tab', x];
+  // Every day
+  t('a', 1, ...WARM, 'Pigs: fresh water and feed', '', pig); t('a', 1, ...COLD, 'Pigs: feed, and water that has not frozen', 'Pigs eat more in the cold. Break or thaw any ice.', pig);
+  t('a', 1, ...YR, 'Pigs: all up, eating and moving well', '', pig);
+  t('a', 1, ...WARM, 'Chickens: fresh water and feed', '', hen); t('a', 1, ...COLD, 'Chickens: feed, and water that has not frozen', 'They should never go more than about 10 hours without water.', hen);
+  t('a', 1, ...YR, 'Chickens: eggs and coop check', '', hen);
+  t('a', 1, [6, 15], [8, 31], 'Pigs: shade and a wet spot ready', 'Pigs cannot sweat. Check them again in the afternoon.', pig);
+  t('a', 1, [4, 1], [11, 30], 'Shut the chickens in and lock up feed at night', 'Bears are awake.', hen);
+  t('g', 1, [2, 15], [5, 31], 'Check your seedlings', 'Damp but not soggy, with moving air and strong light.', tab('seed'));
+  t('g', 1, [4, 1], [9, 30], 'Greenhouses: open for air, close for cold nights', '', tab('house'));
+  t('g', 1, [6, 1], [9, 15], 'Check the beds for water', 'Water early in the morning, deeply, at the soil.', tab('water'));
+  t('f', 1, [4, 5], [5, 28], 'Check tonight’s low for the blossoms', 'Open flowers are hurt at about -2 to -3 °C. Have sheets ready for small trees.', tab('orchard'));
+  t('f', 1, [7, 10], [10, 31], 'Pick up fallen fruit', 'It draws bears and shelters pests.', tab('orchard'));
+  // Comes back
+  t('g', 14, [11, 1], [3, 31], 'Check stored potatoes, squash and apples', 'Take out anything soft before it spoils the rest.', tab('storing'));
+  t('g', 7, [4, 15], [9, 30], 'Weed while the weeds are small', '');
+  t('g', 7, [5, 15], [9, 15], 'Look under leaves for cabbage worms and aphids', 'Pick worms off. Knock aphids off with water.', ['pest', 'cworm']);
+  t('g', 14, ['L', -4], [8, 1], 'Start another small batch of lettuce', 'Little and often beats one big sowing.', ['crop', 'lettuce']);
+  t('g', 3, [7, 5], ['F', 0], 'Pick beans, cucumbers and zucchini', 'Picking often keeps them coming.', ['log', 'pick']);
+  t('g', 7, [7, 15], [10, 15], 'Freeze, can or dry the extra', 'See what suits each crop.', tab('storing'));
+  t('f', 7, [12, 1], [3, 15], 'Check trunk guards after snow', 'Voles and mice chew bark under the snow.', tab('orchard'));
+  t('f', 7, [6, 15], [9, 15], 'Check apples and pears for codling moth', 'Remove any fruit with a hole in it.', ['pest', 'codling']);
+  t('f', 3, [6, 10], [7, 15], 'Pick ripe strawberries', 'Fruit left on the plant rots.', ['berry', 'strawberry']);
+  t('a', 7, ...COLD, 'Top up dry bedding for pigs and chickens', 'Deep straw for the pigs. Keep the coop vents open to let damp air out.', pig);
+  t('a', 7, [3, 16], [11, 14], 'Walk the pig and garden fences', 'Fix gaps the day you find them.', pig);
+  t('a', 28, ...YR, 'Check hens for mites and lice', 'Part the feathers near the vent.', hen);
+  t('a', 28, [5, 1], [10, 31], 'Move the pigs to fresh ground, if you can', 'It breaks the worm cycle.', pig);
+  t('b', 14, [12, 1], [2, 28], 'Hives: clear the entrance and check the weight', 'Tip the hive gently. Do not open it.', bee);
+  t('b', 14, [4, 8], [6, 17], 'Hives: look inside', 'From May, look for queen cells, an early sign of swarming.', bee);
+  t('b', 14, [6, 18], [8, 7], 'Hives: check room for honey', 'Add a box as they fill.', bee);
+  // Garden, once a season
+  t('g', 0, [12, 1], [1, 31], 'Plan which crops go in each bed', 'Move each plant family to a new bed.', tab('beds'));
+  t('g', 0, [12, 15], [2, 10], 'Order seeds', 'The Seedlings page shows how many you need.', tab('seed'));
+  t('g', 0, [12, 1], [2, 15], 'Clean and sharpen tools', 'Wipe pruners with rubbing alcohol.');
+  t('g', 0, [1, 15], [2, 25], 'Set up lights, trays and potting mix', 'Peppers, eggplant, onions and leeks go first.', tab('seed'));
+  t('g', 0, ['L', -7], ['L', -2], 'Send soil samples to a lab', 'Sample once the ground thaws.', tab('soil'));
+  t('g', 0, ['L', -6], ['L', -1], 'Spread compost on the beds', 'Work it into the top few inches.', tab('soil'));
+  t('g', 0, ['L', -5], ['L', 2], 'Toughen up seedlings before they go out', 'A couple of hours outside in shelter, then more each day.');
+  t('g', 0, ['L', -5], ['L', 2], 'Keep frost cover handy', 'About one spring in three has a later frost.');
+  t('g', 0, ['L', -3], ['L', 1], 'Turn on and check the irrigation', '', tab('water'));
+  t('g', 0, ['L', 1], ['L', 5], 'Put up supports for tomatoes, peas and climbing beans', '');
+  t('g', 0, ['L', 5], ['L', 9], 'Feed hungry crops', 'About a month after planting, if they look weak or the soil test says so.', tab('soil'));
+  t('g', 0, ['L', 4], ['L', 9], 'Mound soil around the potatoes', '', ['crop', 'potato']);
+  t('g', 0, [6, 10], [7, 15], 'Mulch the beds', 'It holds water in and weeds down.');
+  t('g', 0, [7, 1], [7, 31], 'Sow beets, carrots, kale and lettuce for fall', '', ['crop', 'beet']);
+  t('g', 0, [8, 15], [9, 5], 'Trim the tops off tomatoes', 'The plant ripens the fruit it already has.', ['crop', 'tomato']);
+  t('g', 0, [8, 15], [9, 25], 'Sow cover crops in empty beds', '', tab('beds'));
+  t('g', 0, [9, 1], [10, 15], 'Dig potatoes once the tops die back', 'Store them in the dark at about 4 °C.', ['log', 'pick']);
+  t('g', 0, [9, 5], ['F', 1], 'Bring in the winter squash', 'Pick when the spot on the ground turns cream or gold.', ['log', 'pick']);
+  t('g', 0, ['F', -2], ['F', 2], 'Cover or pick tender crops before frost', 'Green tomatoes ripen indoors.', ['crop', 'tomato']);
+  t('g', 0, [9, 20], [10, 31], 'Mulch carrots and beets for winter picking', '', ['crop', 'carrot']);
+  t('g', 0, [10, 1], [10, 31], 'Drain the irrigation and store hoses', 'Do it before a hard freeze.');
+  t('g', 0, [10, 1], [11, 10], 'Clear old plants and clean the greenhouses', 'Compost only what looks healthy.');
+  t('g', 0, [10, 20], [11, 30], 'Look back over the season', 'Your farm log adds up the harvest.', ['log', 'sum']);
+  // Fruit, once a season
+  t('f', 0, [11, 1], [3, 31], 'Prune apples and pears', 'Pick a dry day, before the buds open.', ['tree', 'apple']);
+  t('f', 0, [2, 15], [3, 31], 'Prune raspberries and blueberries', 'Take out dead and weak canes.', ['berry', 'raspberry']);
+  t('f', 0, [3, 1], [3, 31], 'Prune currants and gooseberries', '', ['berry', 'currant']);
+  t('f', 0, [3, 10], [4, 4], 'Prune apricots before the buds open', '', ['tree', 'apricot']);
+  t('f', 0, [3, 18], [4, 14], 'Prune peaches before the buds open', '', ['tree', 'peach']);
+  t('f', 0, [3, 26], [4, 21], 'Prune plums before the buds open', '', ['tree', 'plum']);
+  t('f', 0, [4, 1], [4, 30], 'Give the berries compost', '', ['berry', 'raspberry']);
+  t('f', 0, [5, 5], [5, 27], 'Thin apricots', 'When fruit is about 2 cm across.', ['tree', 'apricot']);
+  t('f', 0, [5, 28], [6, 20], 'Bag apples and pears, and wrap the trunks', 'Bag before fruit reaches 3 cm. Cardboard around the trunk traps codling moth.', ['pest', 'codling']);
+  t('f', 0, [6, 1], [6, 30], 'Thin apples, pears, plums and peaches', 'One apple or pear in each cluster.', ['tree', 'apple']);
+  t('f', 0, [6, 20], [7, 15], 'Net the blueberries', 'Before the birds find them.', ['berry', 'blueberry']);
+  t('f', 0, [7, 12], [8, 15], 'Pick apricots', '', ['tree', 'apricot']); t('f', 0, [7, 25], [9, 5], 'Pick peaches', '', ['tree', 'peach']);
+  t('f', 0, [7, 16], [8, 20], 'Tidy the strawberry bed after harvest', 'Clip the plants, rake out old leaves and cut runners.', ['berry', 'strawberry']);
+  t('f', 0, [8, 1], [9, 15], 'Cut out raspberry canes that have fruited', '', ['berry', 'raspberry']);
+  t('f', 0, [8, 15], [9, 30], 'Pick pears', '', ['tree', 'pear']); t('f', 0, [8, 28], [9, 30], 'Pick plums', '', ['tree', 'plum']); t('f', 0, [9, 1], [10, 24], 'Pick apples', 'Store good ones at about 4 °C.', ['tree', 'apple']);
+  t('f', 0, [10, 10], [11, 30], 'Rake up leaves and dried fruit under the trees', 'Pests spend the winter there.', tab('orchard'));
+  t('f', 0, [10, 15], [11, 25], 'Fit trunk guards before snow', '6 mm wire mesh, sunk 5 to 10 cm into the soil.', tab('orchard'));
+  t('f', 0, [11, 1], [11, 30], 'Mulch the berries for winter', '', tab('berries'));
+  // Animals and bees, once a season
+  t('a', 0, [1, 5], [2, 28], 'Decide on spring chicks and piglets', 'Work out how many, and reserve them early.', tab('animals'));
+  t('a', 0, [3, 15], [4, 10], 'Switch on the electric fence, if you have one', 'Bears start to leave their dens around April.', tab('animals'));
+  t('a', 0, [4, 10], [5, 15], 'Move the chicken run to fresh ground', '', hen);
+  t('a', 0, [5, 15], [6, 30], 'Book the abattoir, if you raise pigs for meat', 'Spaces fill early.', pig);
+  t('a', 0, [9, 15], [10, 31], 'Decide on a winter light for the hens', 'They need 14 to 16 hours of light to keep laying. A winter rest is fine too.', hen);
+  t('a', 0, [10, 10], [11, 14], 'Get ready for frozen water', 'Set up heated waterers and bring in dry straw.', tab('animals'));
+  t('b', 0, [12, 1], [1, 31], 'Order bees, queens and equipment', '', bee);
+  t('b', 0, [3, 1], [3, 31], 'Check that your hives are registered', 'BC requires it for every beekeeper and every hive site.', bee);
+  t('b', 0, [3, 15], [4, 15], 'Feed spring syrup if stores are low', 'Equal sugar and water.', bee);
+  t('b', 0, [5, 10], [5, 31], 'Add the first honey box', '', bee);
+  t('b', 0, [6, 1], [6, 20], 'Set out water for the bees', 'A shallow dish with stones to stand on.', bee);
+  t('b', 0, [8, 8], [8, 31], 'Take off the honey', 'Leave the bees their winter share.', bee);
+  t('b', 0, [8, 15], [9, 20], 'Treat for mites if the count is over the limit', 'The bee page has a count checker.', bee);
+  t('b', 0, [9, 5], [10, 25], 'Feed hives for winter', 'Aim for 50 to 80 lb of stored honey each. Finish by late October.', bee);
+  t('b', 0, [11, 1], [11, 25], 'Wrap the hives and fit mouse guards', '', bee);
+  [[3, 20], [4, 15], [5, 12], [6, 10], [7, 10], [8, 5], [9, 5], [10, 5]].forEach(([m, d]) => t('b', 0, [m, d - 4], [m, d + 6], 'Count varroa mites', m === 8 ? 'The most important count of the year.' : 'Shake about 300 bees in icing sugar.', bee));
+  const OSU = 'https://extension.oregonstate.edu/';
+  return { l, G: [['g', 'Garden', '#D5E2BC'], ['f', 'Fruit', '#F4CDB8'], ['a', 'Pigs and chickens', '#CFE0E6'], ['b', 'Bees', '#F8E2A6']], src: [['Oregon State University, garden jobs by month', OSU + 'collection/monthly-garden-calendars'], ['Oregon State University, cold inland gardens', OSU + 'catalog/pub/em-9473-central-oregon-vegetable-garden-calendar'], ['Michigan State University, pigs in winter', 'https://www.canr.msu.edu/news/management-over-medication-wintering-your-small-swine-facility'], ['University of Illinois, chickens in winter', 'https://extension.illinois.edu/blogs/know-how-know-more/2020-12-12-how-care-backyard-chickens-winter'], ['WildSafeBC, black bears', 'https://wildsafebc.com/species/black-bear/'], ['Government of BC, beekeeping calendar', BC + 'api_fs103.pdf']] };
+})();
+// ---- Research: plant identifier. The app cannot read a photo yet, so these three answers are examples. ----
+// Match percentages are made up. The plant facts come from the linked pages (read 24 December 2026).
+const PID = (() => { const gov = 'https://www2.gov.bc.ca/assets/gov/environment/plants-animals-and-ecosystems/invasive-species/alerts/';
+  return { ex: [
+    { id: 'lamb', t: 'Garden weed', n: 'Lamb’s-quarters', l: 'Chenopodium album', m: 88, tag: 'Weed', bg: '#F8E2A6', know: ['The newest leaves have a dusty white coat.', 'It grows fast and comes back only from seed.'], act: ['Pull or hoe it while it is small.', 'Do not let it set seed.'], alt: [['Spreading orache', 'Atriplex patula', 7]], src: ['University of Maryland, lambsquarter', 'https://extension.umd.edu/resource/lambsquarter'] },
+    { id: 'tansy', t: 'Pasture plant', n: 'Tansy ragwort', l: 'Jacobaea vulgaris', m: 81, tag: 'Harms animals', bg: '#F4CDB8', know: ['Yellow daisy flowers with 10 to 15 petals, in clusters at the top.', 'The leaves are deeply cut and ruffled, and smell bad when crushed.', 'It damages the liver of livestock, and the harm builds up.'], act: ['Keep animals away from it.', 'Do not dig or mow it first. Broken roots grow back.', 'Report it to the province.'], alt: [['Common tansy', 'Tanacetum vulgare', 12]], src: ['Government of BC, tansy ragwort alert', gov + 'tansy_ragwort.pdf'] },
+    { id: 'hemlock', t: 'Looks like carrot', n: 'Poison hemlock', l: 'Conium maculatum', m: 74, tag: 'Deadly', bg: '#F4CDB8', know: ['Hollow, hairless stems with purple-red blotches.', 'Fern-like leaves and flat clusters of small white flowers.', 'Every part is highly poisonous. It is easily confused with wild carrot.'], act: ['Do not touch it with bare skin, and never taste it.', 'Keep people and animals away.', 'Report it to the province. It has been found in the Southern Interior.'], alt: [['Wild carrot', 'Daucus carota', 19]], src: ['Government of BC, poison hemlock alert', gov + 'poison_hemlock_alert.pdf'] }
+  ] }; })();
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const S = {
   unh: { t: 'University of New Hampshire Extension, planting times', u: 'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet' },
@@ -904,6 +1193,8 @@ const ICON = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   grow: 'M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 7-8 7M12 15c0-3-2.500-5.500-8-5.500C4 13.500 7 15 12 15',
   orchard: 'M12 21v-7M12 14a6 6 0 0 1-4-10.500 6 6 0 0 1 8 0A6 6 0 0 1 12 14M8 21h8',
+  storing: 'M8 3h8v3.500H8zM7 6.500h10a2 2 0 0 1 1.500 2V19a2 2 0 0 1 -2 2h-9a2 2 0 0 1 -2 -2V8.500a2 2 0 0 1 1.500 -2M5.500 12h13M5.500 17h13',
+  research: 'M10.500 4a6.500 6.500 0 1 0 .01 0M15.500 15.500L20.500 20.500M7.500 9h6M7.500 12h4',
   animals: 'M4 13c0-4 3-6 8-6h5l3-2v4l1 2v3l-2 1c-1 2-2 2-3 2v3h-3v-2h-3v2H7v-3c-2-1-3-2-3-4M16.500 11h.01',
   pests: 'M8 10a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM12 8v11M8 12H4M20 12h-4M8 16l-3 2M16 16l3 2M9 7L7 4M15 7l2-3'
 };

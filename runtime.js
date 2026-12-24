@@ -2,10 +2,11 @@
 // {{ name }} prints a value, <sc-if value> shows or hides, <sc-for list as> repeats.
 const compile = (() => {
   const EV = { onclick: 'click', onchange: 'input', oninput: 'input' };
+  const YES_NO = ['disabled', 'multiple'];
   const only = (t) => { const m = /^\{\{\s*([\w.]+)\s*\}\}$/.exec(t); return m && m[1].split('.'); };
   const get = (scope, path) => path.reduce((v, k) => v == null ? undefined : v[k], scope);
   const text = (t) => {
-    const one = only(t); if (one) return (s) => get(s, one);
+    const one = only(t); if (one && one[0] === 'true') return () => true; if (one) return (s) => get(s, one);
     const parts = t.split(/\{\{\s*([\w.]+)\s*\}\}/); if (parts.length === 1) return () => t;
     const paths = parts.map((p, i) => i % 2 ? p.split('.') : p);
     return (s) => paths.map((p, i) => { if (!(i % 2)) return p; const v = get(s, p); return v == null ? '' : v; }).join('');
@@ -21,7 +22,7 @@ const compile = (() => {
       const name = a.name.toLowerCase();
       if (name === 'ref') ref = text(a.value);
       else if (EV[name]) events.push([n.getAttribute('type') === 'file' ? 'change' : EV[name], text(a.value)]);
-      else attrs.push([a.name, text(a.value)]);
+      else { const f = text(a.value); attrs.push([a.name, YES_NO.includes(name) ? (s) => f(s) ? '' : null : f]); }
     }
     return { kind: 'el', tag, ns: n.namespaceURI, attrs, events, ref, kids };
   };
