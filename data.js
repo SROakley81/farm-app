@@ -748,17 +748,12 @@ const KC = {
   strawberry: [.4, .85, .75, .6, .5], raspberry: [.3, 1.05, .5, 1.2, .5], blackberry: [.3, 1.05, .5, 1.2, .5], blueberry: [.3, 1.05, .5, .6, .5], currant: [.3, 1.05, .5, .6, .5]
 };
 const SOIL = { sand: ['Sandy loam', 125], loam: ['Loam', 175], clay: ['Clay loam', 200] };
-// Example weather for trying the maps out of season, 14 days back to 7 ahead: [high, low, rain mm]. ra: sun energy above the air at 50 degrees north, in mm of water a day.
-const WX = {
-  july: { t: 'Hot July', m: 6, d: 15, ra: 16.5, sum: 'Hot and dry, with a few showers on the way', days: [[27, 11, 0], [29, 12, 0], [30, 13, 0], [31, 14, 0], [26, 13, 7], [25, 11, 1], [28, 11, 0], [30, 13, 0], [32, 14, 0], [33, 15, 0], [34, 16, 0], [33, 16, 0], [31, 14, 0], [32, 14, 0], [33, 15, 0], [35, 16, 0], [36, 17, 0], [34, 17, 1], [28, 15, 9], [26, 13, 4], [28, 12, 0], [30, 13, 0]] },
-  june: { t: 'Showery June', m: 5, d: 10, ra: 16.8, sum: 'Mild, with showers and sunny breaks', days: [[21, 8, 0], [23, 9, 0], [24, 10, 2], [19, 10, 8], [18, 8, 5], [20, 7, 0], [23, 8, 0], [25, 10, 0], [22, 11, 6], [19, 9, 11], [20, 8, 1], [23, 8, 0], [25, 10, 0], [24, 11, 3], [22, 10, 1], [20, 9, 7], [19, 9, 12], [21, 8, 2], [24, 9, 0], [26, 11, 0], [27, 12, 0], [28, 12, 0]] }
-};
 const NOW = 14;
-const eto = (d, ra) => d.length > 3 ? d[3] : .0023 * ((d[0] + d[1]) / 2 + 17.8) * Math.sqrt(d[0] - d[1]) * ra;
+const eto = (d) => d[3];
 // k: water use factor for the day, z: root depth now, p: usable share, week: irrigation in mm a week, step: days between waterings.
 function waterRun(wx, awsc, k, z, p, roof, week, step) {
   const taw = awsc * z, raw = taw * p, out = []; let D = raw * .3;
-  wx.days.forEach((d, i) => { const e = eto(d, wx.ra), ks = D > raw ? Math.max(0, (taw - D) / (taw - raw)) : 1, use = k(i - NOW) * e, rain = roof || d[2] < .2 * e ? 0 : d[2], gave = i % step === 0 ? week / 7 * step : 0, before = D + use * ks - rain; D = Math.max(0, Math.min(taw, before - gave)); out.push({ use, rain, gave, lost: Math.max(0, gave - Math.max(0, before)), left: raw - D, f: 1 - D / raw }); });
+  wx.days.forEach((d, i) => { const e = eto(d), ks = D > raw ? Math.max(0, (taw - D) / (taw - raw)) : 1, use = k(i - NOW) * e, rain = roof || d[2] < .2 * e ? 0 : d[2], gave = i % step === 0 ? week / 7 * step : 0, before = D + use * ks - rain; D = Math.max(0, Math.min(taw, before - gave)); out.push({ use, rain, gave, lost: Math.max(0, gave - Math.max(0, before)), left: raw - D, f: 1 - D / raw }); });
   return { raw, out };
 }
 const HEAT = [[.7, '#24597A', 'Plenty', '#FFFDF7'], [.4, '#7FB2CC', 'Good', '#1D2033'], [.12, '#F6E3A1', 'Getting low', '#1D2033'], [0, '#EE9A3A', 'Running short', '#1D2033'], [-99, '#A8341B', 'Too dry', '#FFFDF7']];
