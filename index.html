@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Farm app</title>
+<meta name="description" content="Planting dates, growth stages and watering from live weather. An early test.">
+<meta name="theme-color" content="#F6F1E6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Farm app">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<noscript>This app needs JavaScript.</noscript>
+<template id="view">
+<div style="height: 100vh; height: 100dvh; width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: #F6F1E6; color: #1D2033; font-family: 'IBM Plex Sans', 'Avenir Next', sans-serif; font-size: 16px; line-height: 1.4; overflow: hidden">
+
+<main ref="{{ scroller }}" style="flex: 1 1 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch">
+
+<header style="padding: calc(22px + env(safe-area-inset-top)) 16px 6px; display: flex; flex-direction: column; gap: 4px">
+<sc-if value="{{ isDetail }}">
+<button onClick="{{ back }}" style="min-height: 44px; margin: -8px 0 0 -4px; padding: 0 12px 0 0; display: flex; align-items: center; gap: 6px; font-weight: 600; align-self: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Back</button>
+</sc-if>
+<h1 style="font-size: 34px; line-height: 1.08; font-weight: 700">{{ title }}</h1>
+<div style="color: #545867">{{ subtitle }}</div>
+</header>
+
+<sc-if value="{{ isToday }}">
+<div style="padding: 0 16px 28px; display: flex; flex-direction: column; gap: 24px">
+<button onClick="{{ wxCard.go }}" style="width: 100%; box-sizing: border-box; margin-top: 12px; background: #CFE0E6; border: 1px solid #1D203355; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: baseline; gap: 10px"><sc-if value="{{ wxCard.temp }}"><span style="font-weight: 700; font-size: 34px; line-height: 1.1">{{ wxCard.temp }}</span></sc-if><span style="font-weight: 700; font-size: 18px">{{ wxCard.sum }}</span></span><span style="font-size: 15px">{{ wxCard.line }}</span></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#545867" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
+
+<section style="background: #FFFDF7; border: 1px solid #1D203355; border-radius: 10px; box-shadow: 6px 6px 0 #2F6B45; margin: 12px 6px 4px 0; padding: 16px 14px; display: flex; flex-direction: column; gap: 14px">
+<div style="position: relative; height: 34px; border-radius: 6px; border: 1.5px solid #1D2033; background: #B9D3DE; overflow: hidden">
+<div style="position: absolute; top: 0; bottom: 0; background: #F2B33D; left: {{ season.left }}; width: {{ season.width }}"></div>
+<div style="position: absolute; top: 0; bottom: 0; width: 4px; background: #D9482B; left: {{ season.now }}"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); font-size: 12px; color: #545867; text-align: center; margin-top: -8px">
+<sc-for list="{{ letters }}" as="l"><span>{{ l.t }}</span></sc-for>
+</div>
+<div style="font-size: 14px; color: #1D2033">Yellow is your frost-free season, <strong>{{ season.days }} days</strong>. The red line is today.</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ frost }}" as="f">
+<div style="border: 1px solid #1D203333; border-radius: 8px; padding: 10px 6px 6px; display: flex; flex-direction: column; align-items: center">
+<div style="font-size: 13px; color: #545867">{{ f.label }}</div>
+<div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
+<button onClick="{{ f.minus }}" aria-label="{{ f.minusLabel }}" style="width: 44px; height: 44px; font-size: 24px; text-align: center">−</button>
+<div style="font-weight: 700; font-size: 17px; white-space: nowrap">{{ f.date }}</div>
+<button onClick="{{ f.plus }}" aria-label="{{ f.plusLabel }}" style="width: 44px; height: 44px; font-size: 24px; text-align: center">+</button>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 14px; color: #545867">{{ placeName }} averages. About one spring in three has a later frost. Change a date and the schedule moves too.</div>
+</section>
+
+<button onClick="{{ openPlace }}" style="width: 100%; min-height: 60px; box-sizing: border-box; background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 18px">Your place: {{ placeName }}</span><span style="font-size: 15px; color: #545867">{{ placeLine }}</span></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#545867" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
+
+<button onClick="{{ openYard }}" style="width: 100%; min-height: 60px; box-sizing: border-box; background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 18px">Yard map</span><span style="font-size: 15px; color: #545867">{{ mapSub }}</span></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#545867" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">Every day</h2>
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 2px 14px">
+<sc-for list="{{ daily }}" as="t">
+<button onClick="{{ t.toggle }}" aria-pressed="{{ t.on }}" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; border-top: {{ t.line }}">
+<span style="flex: none; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box; border: 2px solid #2F6B45; background: {{ t.box }}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFDF7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg></span>
+<span style="color: {{ t.ink }}; text-decoration: {{ t.strike }}">{{ t.text }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">Jobs by month</h2>
+<div ref="{{ monthRow }}" style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none">
+<sc-for list="{{ months }}" as="m">
+<button onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: none; min-width: 54px; height: 44px; border-radius: 8px; text-align: center; font-weight: 600; background: {{ m.bg }}; color: {{ m.fg }}">{{ m.t }}</button>
+</sc-for>
+</div>
+<sc-for list="{{ jobs }}" as="j">
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 700">{{ j.head }}</div>
+<sc-if value="{{ j.note }}"><div>{{ j.note }}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ j.links }}" as="k">
+<button onClick="{{ k.go }}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; background: #EBE4D4; font-weight: 600; color: #1D2033">{{ k.t }}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ isGrow }}">
+<div style="padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #EBE4D4; border-radius: 10px; padding: 3px">
+<sc-for list="{{ growTabs }}" as="g">
+<button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="height: 44px; border-radius: 10px; text-align: center; font-weight: 600; font-size: 14px; background: {{ g.bg }}; color: #1D2033">{{ g.t }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ gCrops }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{ filter }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #EBE4D4; border-radius: 8px; padding: 6px 6px 6px 12px; min-height: 44px; box-sizing: border-box; font-size: 15px"><span>{{ filter.t }}</span><sc-if value="{{ filter.btn }}"><button onClick="{{ filter.go }}" style="flex: none; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #1D203355; background: #FFFDF7; font-weight: 600">{{ filter.btn }}</button></sc-if></div></sc-if>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600">Find a vegetable
+<input value="{{ query }}" onChange="{{ setQuery }}" placeholder="Try carrots" style="font: inherit; font-size: 16px; font-weight: 400; height: 46px; box-sizing: border-box; width: 100%; border: 1px solid #1D203377; border-radius: 10px; padding: 0 12px; background: #FFFDF7; color: #1D2033"></label>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 14px; font-weight: 600">Compare by</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ lenses }}" as="g">
+<button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="height: 44px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 15px; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button>
+</sc-for>
+</div>
+</div>
+<div style="font-size: 14px; color: #545867">{{ lensNote }}</div>
+<sc-if value="{{ lensDates }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 16px; font-size: 14px">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 18px; height: 10px; border-radius: 3px; background: #F2B33D"></span>Start indoors</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 18px; height: 10px; border-radius: 3px; background: #2F6B45"></span>Plant or sow outside</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); font-size: 12px; color: #545867; text-align: center; padding: 0 15px 0 79px; margin-bottom: -8px">
+<sc-for list="{{ letters }}" as="l"><span>{{ l.t }}</span></sc-for>
+</div>
+</div>
+</sc-if>
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; overflow: hidden">
+<sc-for list="{{ crops }}" as="c">
+<button onClick="{{ c.go }}" style="width: 100%; min-height: 76px; box-sizing: border-box; padding: 6px 14px 6px 8px; border-top: {{ c.line }}; display: flex; align-items: center; gap: 10px">
+<img src="{{ c.img }}" alt="" width="60" height="64" style="flex: none; display: block">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px"><span style="display: flex; justify-content: space-between; gap: 12px; width: 100%"><span style="font-weight: 600">{{ c.name }}</span><sc-if value="{{ c.tag }}"><span style="flex: none; align-self: center; font-size: 13px; font-weight: 600; border: 1px solid #1D203333; border-radius: 6px; padding: 1px 7px; background: {{ c.tag.bg }}">{{ c.tag.t }}</span></sc-if><span style="font-size: 14px; color: #545867; text-align: right">{{ c.right }}</span></span>
+<sc-if value="{{ c.bars }}">
+<span style="position: relative; display: block; width: 100%; height: 10px; border-radius: 3px; background: #EBE4D4">
+<sc-for list="{{ c.bars }}" as="b"><span style="position: absolute; top: 0; height: 10px; border-radius: 3px; left: {{ b.left }}; width: {{ b.width }}; background: {{ b.color }}"></span></sc-for>
+</span>
+</sc-if></span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ noCrops }}"><div>That one isn't in the app yet.</div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ gBeds }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button onClick="{{ yearDown }}" aria-label="Previous year" style="width: 48px; height: 48px; border-radius: 8px; background: #EBE4D4; text-align: center; font-size: 24px">−</button>
+<div style="font-weight: 700; font-size: 30px">{{ year }}</div>
+<button onClick="{{ yearUp }}" aria-label="Next year" style="width: 48px; height: 48px; border-radius: 8px; background: #EBE4D4; text-align: center; font-size: 24px">+</button>
+</div>
+<div style="background: #D5E2BC; border: 1px solid #1D203355; border-radius: 10px; padding: 14px"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><label for="nb" style="font-weight: 700; font-size: 18px">Outdoor beds</label><strong style="font-size: 26px">{{ bedCount }}</strong></div><input id="nb" type="range" min="1" max="20" step="1" value="{{ bedCount }}" onInput="{{ setBeds }}"></div>
+<div style="font-size: 15px">Tap a bed to see its crops and the years ahead. No plant family returns to a bed for four years.</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ beds }}" as="b">
+<button onClick="{{ b.pick }}" aria-expanded="{{ b.open }}" style="width: 100%; min-height: 48px; box-sizing: border-box; border: 1px solid #1D203355; border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; background: {{ b.bg }}; color: {{ b.fg }}">
+<span style="flex: none; min-width: 20px; font-weight: 700; font-size: 18px">{{ b.no }}</span><span style="flex: 1; font-weight: 600">{{ b.name }}</span></button>
+<sc-if value="{{ b.open }}">
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<div>{{ b.crops }}</div>
+<sc-for list="{{ b.plan }}" as="y"><div style="display: flex; gap: 12px; font-size: 15px"><strong>{{ y.y }}</strong><span>{{ y.n }}</span></div></sc-for>
+</div>
+</sc-if>
+</sc-for>
+</div>
+<div style="font-size: 15px">This is a fresh start for {{ firstYear }}. Check it against what grew in each bed this year, so nothing repeats too soon.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ gHouse }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ ghTabs }}" as="g">
+<button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="height: 48px; border-radius: 8px; text-align: center; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ gh.temps }}" as="t">
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 14px"><div style="font-size: 14px; color: #545867">{{ t.k }}</div><div style="font-size: 23px; font-weight: 700; white-space: nowrap">{{ t.v }}</div></div>
+</sc-for>
+</div>
+<div style="background: #D5E2BC; border: 1px solid #1D203355; border-radius: 10px; padding: 14px"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><label for="nh" style="font-weight: 700; font-size: 18px">Greenhouse beds</label><strong style="font-size: 26px">{{ houseCount }}</strong></div><input id="nh" type="range" min="1" max="20" step="1" value="{{ houseCount }}" onInput="{{ setHouse }}"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button onClick="{{ yearDown }}" aria-label="Previous year" style="width: 48px; height: 48px; border-radius: 8px; background: #EBE4D4; text-align: center; font-size: 24px">−</button>
+<div style="font-weight: 700; font-size: 30px">{{ year }}</div>
+<button onClick="{{ yearUp }}" aria-label="Next year" style="width: 48px; height: 48px; border-radius: 8px; background: #EBE4D4; text-align: center; font-size: 24px">+</button>
+</div>
+<div style="font-size: 15px">{{ ghNote }}</div>
+<sc-for list="{{ houses }}" as="h">
+<section style="border: 1.5px solid #1D2033; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 12px"><strong>{{ h.n }}</strong><span style="color: #545867">{{ h.size }}</span></div>
+<sc-for list="{{ h.beds }}" as="b">
+<button onClick="{{ b.pick }}" aria-expanded="{{ b.open }}" style="width: 100%; min-height: 48px; box-sizing: border-box; border: 1px solid #1D203355; border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; background: {{ b.bg }}; color: {{ b.fg }}">
+<span style="flex: none; min-width: 20px; font-weight: 700; font-size: 18px">{{ b.no }}</span><span style="flex: 1; font-weight: 600">{{ b.name }}</span></button>
+<sc-if value="{{ b.open }}">
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<div>{{ b.crops }}</div>
+<sc-for list="{{ b.plan }}" as="y"><div style="display: flex; gap: 12px; font-size: 15px"><strong>{{ y.y }}</strong><span>{{ y.n }}</span></div></sc-for>
+</div>
+</sc-if>
+</sc-for>
+</section>
+</sc-for>
+<h2 style="font-size: 21px">Everything that suits it</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ gh.crops }}" as="k"><button onClick="{{ k.go }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #1D203333; border-radius: 8px; background: #FFFDF7; font-weight: 600">{{ k.t }}</button></sc-for>
+</div>
+<h2 style="font-size: 21px">Look after them</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ gh.tips }}" as="t"><li>{{ t.t }}</li></sc-for></ul>
+<a href="https://extension.colostate.edu/resource/growing-vegetables-in-a-hobby-greenhouse/" target="_blank" rel="noopener" style="font-size: 14px; min-height: 44px; display: flex; align-items: center">Source: Colorado State University Extension</a>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isList }}">
+<div style="padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ isPests }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ pestTabs }}" as="g">
+<button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="height: 44px; border-radius: 8px; text-align: center; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ filter }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #EBE4D4; border-radius: 8px; padding: 6px 6px 6px 12px; min-height: 44px; box-sizing: border-box; font-size: 15px"><span>{{ filter.t }}</span><sc-if value="{{ filter.btn }}"><button onClick="{{ filter.go }}" style="flex: none; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #1D203355; background: #FFFDF7; font-weight: 600">{{ filter.btn }}</button></sc-if></div></sc-if>
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; overflow: hidden">
+<sc-for list="{{ rows }}" as="r">
+<button onClick="{{ r.go }}" style="width: 100%; min-height: 68px; box-sizing: border-box; padding: 12px 14px; border-top: {{ r.line }}; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<sc-if value="{{ r.img }}"><img src="{{ r.img }}" alt="" width="66" height="74" style="flex: none; display: block"></sc-if>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; font-size: 18px">{{ r.name }}</span><span style="font-size: 15px; color: #545867">{{ r.sub }}</span><sc-if value="{{ r.tag }}"><span style="flex: none; align-self: flex-start; font-size: 13px; font-weight: 600; border: 1px solid #1D203333; border-radius: 6px; padding: 1px 7px; background: {{ r.tag.bg }}">{{ r.tag.t }}</span></sc-if></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#545867" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg>
+</button>
+</sc-for>
+</div>
+<div style="font-size: 15px">{{ listNote }}</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAnimals }}">
+<div style="padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ aniTabs }}" as="g">
+<button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="height: 48px; border-radius: 8px; text-align: center; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button>
+</sc-for>
+</div>
+<button onClick="{{ aniOpen }}" style="background: #FFFDF7; border: 1px solid #1D203355; border-radius: 10px; box-shadow: 6px 6px 0 #2F6B45; margin-right: 6px; padding: 10px 14px 10px 10px; display: flex; align-items: center; gap: 12px"><img src="{{ aniArt }}" alt="" width="112" height="124" style="flex: none; display: block"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 700; font-size: 19px; line-height: 1.2">{{ aniHead }}</span><span style="font-size: 15px; color: #545867">Slide through six stages to see needs, jobs and problems</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#545867" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button>
+<sc-if value="{{ isHens }}">
+<section style="background: #F8E2A6; border: 1px solid #1D203355; box-shadow: 6px 6px 0 #2F6B45; margin-right: 6px; border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between">
+<button onClick="{{ eggDown }}" aria-label="One egg fewer" style="width: 52px; height: 52px; border-radius: 8px; background: #1D2033; color: #FFFDF7; text-align: center; font-size: 26px">−</button>
+<div style="text-align: center"><div style="font-weight: 700; font-size: 44px; line-height: 1">{{ eggs }}</div><div style="font-weight: 600">eggs today</div></div>
+<button onClick="{{ eggUp }}" aria-label="One more egg" style="width: 52px; height: 52px; border-radius: 8px; background: #1D2033; color: #FFFDF7; text-align: center; font-size: 26px">+</button>
+</section>
+</sc-if>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">Farm log</h2>
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600">Add a note
+<input value="{{ draft }}" onChange="{{ setDraft }}" placeholder="Feed, health, weights, costs" style="font: inherit; font-size: 16px; font-weight: 400; height: 48px; box-sizing: border-box; width: 100%; border: 1px solid #1D203377; border-radius: 10px; padding: 0 12px; background: #FFFDF7; color: #1D2033"></label>
+<button onClick="{{ addNote }}" style="height: 48px; padding: 0 18px; border-radius: 8px; background: #1D2033; color: #FFFDF7; font-weight: 600">Add</button>
+</div>
+<sc-for list="{{ notes }}" as="n"><div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 12px 14px"><div style="font-size: 14px; color: #545867">{{ n.d }}</div>{{ n.t }}</div></sc-for>
+<div style="font-size: 14px; color: #545867">Notes are kept on this phone. The egg count starts again each day.</div>
+</section>
+<sc-for list="{{ aniSections }}" as="s">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="font-size: 21px">{{ s.h }}</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ s.items }}" as="i"><li>{{ i.t }}</li></sc-for></ul>
+<a href="{{ s.url }}" target="_blank" rel="noopener" style="font-size: 14px; min-height: 44px; display: flex; align-items: center"><span>Source: {{ s.src }}</span></a>
+</section>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ wt }}">
+<div style="padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="background: {{ wt.noteBg }}; border: 1px solid #1D203355; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px"><div role="status"><strong>{{ wt.noteHead }}</strong> {{ wt.note }}</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ wt.exs }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div><sc-if value="{{ wt.retry }}"><button onClick="{{ wt.retry }}" style="min-height: 44px; border-radius: 8px; background: #1D2033; color: #FFFDF7; font-weight: 600; text-align: center">Try again</button></sc-if><sc-if value="{{ wt.credit }}"><a href="https://open-meteo.com/" target="_blank" rel="noopener" style="font-size: 14px; min-height: 44px; display: flex; align-items: center">Weather data by Open-Meteo.com (CC BY 4.0)</a></sc-if></div>
+<sc-if value="{{ wt.ok }}"><div style="display: flex; flex-direction: column; gap: 18px">
+<section style="background: #FFFDF7; border: 1px solid #1D203355; border-radius: 10px; box-shadow: 6px 6px 0 #2F6B45; margin-right: 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px"><div><div style="font-weight: 600">{{ wt.date }}</div><div style="font-weight: 700; font-size: 44px; line-height: 1">{{ wt.now }}</div></div><div style="text-align: right"><div>{{ wt.sum }}</div><div style="color: #545867">{{ wt.low }}</div></div></div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ wt.facts }}" as="f"><div style="border: 1px solid #1D203333; border-radius: 8px; padding: 8px 10px"><dt style="font-size: 13px; color: #545867">{{ f.k }}</dt><dd style="margin: 2px 0 0; font-weight: 600; font-size: 15px; line-height: 1.25">{{ f.v }}</dd></div></sc-for></dl>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ wt.groups }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">{{ wt.head }}</h2><sc-if value="{{ wt.house }}"><div>{{ wt.house }}</div></sc-if>
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 10px 8px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 96px repeat(13, minmax(0, 1fr)); align-items: end; padding-bottom: 8px"><div style="font-size: 13px; color: #545867; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between"><span>High °C</span><span>Rain mm</span></div>
+<sc-for list="{{ wt.days }}" as="d"><div style="text-align: center; font-size: 11px; font-weight: {{ d.w }}"><div>{{ d.hi }}</div><div style="height: 48px; position: relative"><span style="position: absolute; left: 25%; right: 25%; top: {{ d.top }}; height: {{ d.h }}; border-radius: 4px; background: {{ d.bg }}"></span></div><div style="height: 44px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center"><span>{{ d.r }}</span><span style="display: block; width: 60%; height: {{ d.rh }}; background: {{ d.rb }}"></span></div><div style="border-top: 1px solid #1D203333; padding-top: 3px; white-space: nowrap">{{ d.l }}</div></div></sc-for></div>
+<sc-for list="{{ wt.rows }}" as="r">
+<div style="border-top: {{ r.line }}">
+<button onClick="{{ r.go }}" aria-expanded="{{ r.open }}" aria-label="{{ r.aria }}" style="width: 100%; display: grid; grid-template-columns: 96px repeat(13, minmax(0, 1fr)); min-height: 48px; align-items: stretch"><span style="align-self: center; padding: 4px 4px 4px 0; min-width: 0; line-height: 1.15"><span style="display: block; font-weight: 700; font-size: 14px">{{ r.name }}</span><span style="display: block; font-size: 12px; font-weight: {{ r.strong }}">{{ r.sub }}</span></span>
+<sc-for list="{{ r.cells }}" as="c"><span style="margin: 3px 1px; border-radius: 3px; background: {{ c.bg }}; outline: {{ c.edge }}; display: flex; align-items: center; justify-content: center"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ c.dot }}"></span></span></sc-for></button>
+<sc-if value="{{ r.open }}"><div style="padding: 10px 6px 14px; display: flex; flex-direction: column; gap: 9px">
+<div><span style="display: inline-block; border-radius: 6px; padding: 2px 9px; font-weight: 600; background: {{ r.stateBg }}; color: {{ r.stateFg }}">{{ r.state }} today</span></div>
+<div style="font-weight: 700">Available against needed, next 7 days</div><div style="font-size: 14px; color: #545867">{{ wt.unitT }}</div>
+<sc-for list="{{ r.bars }}" as="b"><div style="display: grid; grid-template-columns: 116px 1fr 68px; gap: 8px; align-items: center; font-size: 15px"><span>{{ b.l }}</span><span style="height: 14px; border-radius: 4px; background: #EBE4D4; display: block; overflow: hidden"><span style="display: block; height: 100%; width: {{ b.w }}; background: {{ b.bg }}"></span></span><strong style="text-align: right">{{ b.v }}</strong></div></sc-for>
+<div style="font-size: 17px; font-weight: 600">{{ r.say }}</div><div style="font-size: 15px; color: #545867">{{ r.past }}</div>
+<button onClick="{{ r.page }}" style="min-height: 44px; border: 1px solid #1D203355; border-radius: 8px; font-weight: 600; text-align: center">{{ r.pageT }}</button></div></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ wt.none }}"><div style="padding: 12px 4px">{{ wt.none }}</div></sc-if>
+</div></section>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px"><sc-for list="{{ wt.key }}" as="k"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 16px; border-radius: 3px; background: {{ k.bg }}"></span>{{ k.t }}</span></sc-for></div>
+<div style="font-size: 14px; color: #545867">Tap a crop for the numbers. The outlined column is today, with past days to the left and the forecast to the right.</div>
+<sc-if value="{{ wt.any }}"><section style="background: #D5E2BC; border: 1px solid #1D203355; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><label for="irr" style="font-weight: 700; font-size: 18px">Irrigation each week</label><strong style="font-size: 26px; white-space: nowrap">{{ wt.weekT }}</strong></div>
+<div style="font-size: 14px">{{ wt.forT }}</div>
+<input id="irr" type="range" min="0" max="{{ wt.gmax }}" step="{{ wt.gstep }}" value="{{ wt.week }}" onInput="{{ wt.slide }}" onChange="{{ wt.slide }}" aria-valuetext="{{ wt.weekT }}" style="width: 100%; height: 44px; margin: 0; accent-color: #2F6B45">
+<div>{{ wt.per }}</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ wt.steps }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div>
+<div style="font-weight: 600">{{ wt.best }}</div></section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">{{ wt.head2 }}</h2><div style="font-size: 14px; color: #545867">Same crops in the same order, with your slider amount added to past and coming days. A dot marks a watering.</div>
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 10px 8px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 96px repeat(13, minmax(0, 1fr)); align-items: end; padding-bottom: 8px"><span></span><sc-for list="{{ wt.days }}" as="d"><div style="text-align: center; font-size: 11px; font-weight: {{ d.w }}; white-space: nowrap">{{ d.l }}</div></sc-for></div>
+<sc-for list="{{ wt.rows2 }}" as="r">
+<div style="border-top: {{ r.line }}">
+<button onClick="{{ r.go }}" aria-expanded="{{ r.open }}" aria-label="{{ r.aria }}" style="width: 100%; display: grid; grid-template-columns: 96px repeat(13, minmax(0, 1fr)); min-height: 48px; align-items: stretch"><span style="align-self: center; padding: 4px 4px 4px 0; min-width: 0; line-height: 1.15"><span style="display: block; font-weight: 700; font-size: 14px">{{ r.name }}</span><span style="display: block; font-size: 12px; font-weight: {{ r.strong }}">{{ r.sub }}</span></span>
+<sc-for list="{{ r.cells }}" as="c"><span style="margin: 3px 1px; border-radius: 3px; background: {{ c.bg }}; outline: {{ c.edge }}; display: flex; align-items: center; justify-content: center"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ c.dot }}"></span></span></sc-for></button>
+<sc-if value="{{ r.open }}"><div style="padding: 10px 6px 14px; display: flex; flex-direction: column; gap: 9px">
+<div><span style="display: inline-block; border-radius: 6px; padding: 2px 9px; font-weight: 600; background: {{ r.stateBg }}; color: {{ r.stateFg }}">{{ r.state }} today</span></div>
+<div style="font-weight: 700">Available against needed, next 7 days</div><div style="font-size: 14px; color: #545867">{{ wt.unitT }}</div>
+<sc-for list="{{ r.bars }}" as="b"><div style="display: grid; grid-template-columns: 116px 1fr 68px; gap: 8px; align-items: center; font-size: 15px"><span>{{ b.l }}</span><span style="height: 14px; border-radius: 4px; background: #EBE4D4; display: block; overflow: hidden"><span style="display: block; height: 100%; width: {{ b.w }}; background: {{ b.bg }}"></span></span><strong style="text-align: right">{{ b.v }}</strong></div></sc-for>
+<div style="font-size: 17px; font-weight: 600">{{ r.say }}</div><div style="font-size: 15px; color: #545867">{{ r.past }}</div>
+<button onClick="{{ r.page }}" style="min-height: 44px; border: 1px solid #1D203355; border-radius: 8px; font-weight: 600; text-align: center">{{ r.pageT }}</button></div></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ wt.none }}"><div style="padding: 12px 4px">{{ wt.none }}</div></sc-if>
+</div></section>
+</sc-if><section style="display: flex; flex-direction: column; gap: 10px"><h2 style="font-size: 21px">Your soil</h2><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ wt.soils }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div><div>Squeeze a damp handful. If it falls apart it is sandy. If it makes a long, smooth ribbon it is clay.</div></section>
+<section style="display: flex; flex-direction: column; gap: 8px"><h2 style="font-size: 21px">How it is worked out</h2><div>Each day the app takes off what the crop used and adds rain and watering. Use depends on the temperature, the time of year and how big the plants are. Soil type and root depth set how much the bed can hold.</div><div style="font-size: 14px; color: #545867">This is an estimate. Wind, mulch, shade and sandy patches change it, so push a finger into the soil before you water.</div>
+<div><sc-for list="{{ wt.src }}" as="s"><a href="{{ s.u }}" target="_blank" rel="noopener" style="font-size: 14px; min-height: 44px; display: flex; align-items: center"><span>Source: {{ s.t }}</span></a></sc-for></div></section>
+</div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ sl }}">
+<div style="padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 18px">
+<sc-if value="{{ sl.ex }}"><div style="background: #F8E2A6; border: 1px solid #1D203355; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px"><div><strong>Example numbers.</strong> These are made up to show how the maps work. They are not your soil.</div><button onClick="{{ sl.start }}" style="min-height: 48px; border-radius: 8px; background: #1D2033; color: #FFFDF7; font-weight: 600; text-align: center">Clear and enter my results</button></div></sc-if>
+<sc-if value="{{ sl.mine }}"><div style="border: 1px solid #1D203355; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px"><div>Your results. They are kept on this phone only, so keep your lab report too.</div><button onClick="{{ sl.demo }}" style="min-height: 44px; border: 1px solid #1D203355; border-radius: 8px; background: #FFFDF7; font-weight: 600; text-align: center">Show the example again</button></div></sc-if>
+<section style="display: flex; flex-direction: column; gap: 10px"><h2 style="font-size: 21px">Pick a growing area</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ sl.areas }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 58px; padding: 8px 12px; border-radius: 8px; background: {{ g.bg }}; color: {{ g.fg }}"><span style="display: block; font-weight: 700; line-height: 1.2">{{ g.t }}</span><span style="display: block; font-size: 14px">{{ g.sub }}</span></button></sc-for></div>
+<div style="font-size: 14px; color: #545867">Green areas have results.</div>
+<sc-if value="{{ sl.bedN }}"><div style="background: #D5E2BC; border: 1px solid #1D203355; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><label for="beds" style="font-weight: 700; font-size: 18px">Beds in this area</label><strong style="font-size: 26px; white-space: nowrap">{{ sl.bedT }}</strong></div>
+<input id="beds" type="range" min="1" max="20" step="1" value="{{ sl.bedN }}" onInput="{{ sl.bedSlide }}" onChange="{{ sl.bedSlide }}" aria-valuetext="{{ sl.bedT }}" style="width: 100%; height: 44px; margin: 0; accent-color: #2F6B45">
+<div aria-hidden="true" style="display: flex; gap: 3px; background: #FFFDF7; border: 1px solid #1D203355; border-radius: 6px; padding: 5px"><sc-for list="{{ sl.strip }}" as="b"><span style="flex: 1; min-width: 0; height: 54px; border: 1px solid #1D203355; border-radius: 3px; background: {{ sl.stripBg }}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">{{ b }}</span></sc-for></div>
+<div>Every bed here shares the lab results below.</div></div></sc-if></section>
+<section style="background: #FFFDF7; border: 1px solid #1D203355; border-radius: 10px; box-shadow: 6px 6px 0 #2F6B45; margin-right: 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px"><h2 style="font-size: 21px">Lab results, <span>{{ sl.area }}</span></h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><sc-for list="{{ sl.fields }}" as="f"><div><label for="{{ f.id }}" style="display: block; font-size: 14px; font-weight: 600; padding-bottom: 3px">{{ f.n }}</label>
+<sc-if value="{{ sl.ex }}"><div style="font-size: 17px; border-bottom: 1px solid #1D203333; padding: 4px 0">{{ f.show }}</div></sc-if>
+<sc-if value="{{ sl.mine }}"><div style="display: flex; align-items: center; gap: 6px"><input id="{{ f.id }}" type="text" inputmode="decimal" autocomplete="off" value="{{ f.v }}" onInput="{{ f.put }}" onChange="{{ f.put }}" aria-invalid="{{ f.inv }}" style="width: 100%; min-width: 0; height: 46px; border: 1px solid {{ f.edge }}; border-radius: 8px; background: #FFFFFF; padding: 0 10px; font-size: 17px; color: #1D2033"><span style="font-size: 14px; color: #545867">{{ f.u }}</span></div><div role="status" style="font-size: 13px; color: #A8341B">{{ f.err }}</div></sc-if></div></sc-for></div>
+<div style="font-weight: 600">Phosphorus test on your report</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ sl.meths }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div>
+<div style="font-size: 14px; color: #545867">Leave a box empty if the lab did not test it. On most reports, mg/kg is the same as ppm. For one result per area, mix soil from several beds in one sample, taken from the top 15 cm.</div></section>
+<section style="display: flex; flex-direction: column; gap: 10px"><h2 style="font-size: 21px">Heat maps</h2><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ sl.views }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div>
+<sc-if value="{{ sl.isArea }}"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font-size: 18px; font-weight: 700">{{ sl.head }}</div><div>{{ sl.tip }}</div><div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 10px 8px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 92px repeat(12, minmax(0, 1fr)); padding-bottom: 6px"><span></span><sc-for list="{{ sl.cols }}" as="h"><span style="text-align: center; font-size: 12px; font-weight: 700; white-space: nowrap">{{ h }}</span></sc-for></div>
+<sc-for list="{{ sl.aRows }}" as="r"><div style="border-top: {{ r.line }}">
+<button onClick="{{ r.go }}" aria-expanded="{{ r.open }}" aria-label="{{ r.aria }}" style="width: 100%; display: grid; grid-template-columns: 92px repeat(12, minmax(0, 1fr)); min-height: 48px; align-items: stretch"><span style="align-self: center; padding: 4px 4px 4px 0; min-width: 0; line-height: 1.15"><span style="display: block; font-weight: 700; font-size: 14px">{{ r.name }}</span><span style="display: block; font-size: 12px">{{ r.sub }}</span></span>
+<sc-for list="{{ r.cells }}" as="c"><span style="margin: 3px 1px; border-radius: 3px; background: {{ c.bg }}; color: {{ c.fg }}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">{{ c.m }}</span></sc-for></button>
+<sc-if value="{{ r.open }}"><div style="padding: 10px 6px 14px; display: flex; flex-direction: column; gap: 9px"><div style="display: flex; flex-direction: column"><sc-for list="{{ r.list }}" as="q"><div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid #1D203322"><span><strong style="font-size: 15px">{{ q.n }}</strong><span style="display: block; font-size: 14px; color: #545867"><span>{{ q.has }}</span> <span>{{ q.want }}</span></span></span><span style="border-radius: 6px; padding: 2px 9px; font-size: 14px; font-weight: 600; background: {{ q.bg }}; color: {{ q.fg }}">{{ q.t }}</span></div></sc-for></div>
+<sc-for list="{{ r.fixes }}" as="x"><div style="font-size: 15px"><strong>{{ x.n }}:</strong> {{ x.t }}</div></sc-for><button onClick="{{ r.page }}" style="min-height: 44px; border: 1px solid #1D203355; border-radius: 8px; font-weight: 600; text-align: center">{{ r.pageT }}</button></div></sc-if>
+</div></sc-for></div></div></sc-if>
+<sc-if value="{{ sl.isNut }}"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font-size: 14px; font-weight: 600">Macronutrients</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ sl.macro }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div><div style="font-size: 14px; font-weight: 600">Micronutrients</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ sl.micro }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div><div style="font-size: 14px; font-weight: 600">Acidity</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ sl.phc }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div><div style="border-top: 1px solid #1D203333; padding-top: 10px"><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ sl.grps }}" as="g"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="min-height: 44px; padding: 0 13px; border-radius: 8px; font-weight: 600; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.t }}</button></sc-for></div></div><div style="font-size: 18px; font-weight: 700">{{ sl.nHead }}</div><div>{{ sl.nUnit }}</div><div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 10px 8px; overflow: hidden">
+<div style="{{ sl.nGrid }}; padding-bottom: 6px"><span></span><sc-for list="{{ sl.nCols }}" as="h"><span style="text-align: center; font-size: 12px; font-weight: 700; white-space: nowrap">{{ h }}</span></sc-for></div>
+<sc-for list="{{ sl.nRows }}" as="r"><div style="border-top: {{ r.line }}">
+<button onClick="{{ r.go }}" aria-expanded="{{ r.open }}" aria-label="{{ r.aria }}" style="width: 100%; {{ sl.nGrid }}; min-height: 48px; align-items: stretch"><span style="align-self: center; padding: 4px 4px 4px 0; min-width: 0; line-height: 1.15"><span style="display: block; font-weight: 700; font-size: 14px">{{ r.name }}</span><span style="display: block; font-size: 12px">{{ r.sub }}</span></span>
+<sc-for list="{{ r.cells }}" as="c"><span style="margin: 3px 1px; border-radius: 3px; background: {{ c.bg }}; color: {{ c.fg }}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">{{ c.m }}</span></sc-for></button>
+<sc-if value="{{ r.open }}"><div style="padding: 10px 6px 14px; display: flex; flex-direction: column; gap: 9px"><div style="font-size: 17px; font-weight: 600">{{ r.say }}</div><div style="font-size: 15px">{{ r.bad }}</div><button onClick="{{ r.page }}" style="min-height: 44px; border: 1px solid #1D203355; border-radius: 8px; font-weight: 600; text-align: center">{{ r.pageT }}</button></div></sc-if>
+</div></sc-for></div><div>{{ sl.nFix }}</div></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px"><sc-for list="{{ sl.key }}" as="k"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 20px; height: 20px; border-radius: 3px; background: {{ k.bg }}; color: {{ k.fg }}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">{{ k.m }}</span>{{ k.t }}</span></sc-for></div>
+<div style="font-size: 14px; color: #545867">Tap a crop for the numbers. A blank space means that crop does not grow there.</div></section>
+<section style="display: flex; flex-direction: column; gap: 8px"><h2 style="font-size: 21px">How it is worked out</h2><div>Each crop has a level it needs in the soil. The map compares that with your lab result. Under half is very short, and under 80% is short.</div><div>Nitrogen and phosphorus needs are published for most crops. Potassium, sulfur and magnesium needs, and the micronutrient levels, are estimates built from published ratings.</div><div>Labs cannot test molybdenum well, so it is not mapped. Broccoli and cauliflower need it most, and acidic soil holds it back.</div><div style="font-size: 14px; color: #545867">Follow your lab's advice on how much to add. Results can differ between lab methods.</div>
+<div><a href="{{ sl.labs }}" target="_blank" rel="noopener" style="font-weight: 600; min-height: 44px; display: flex; align-items: center">Soil labs that serve BC (BC government list)</a><sc-for list="{{ sl.src }}" as="s"><a href="{{ s.u }}" target="_blank" rel="noopener" style="font-size: 14px; min-height: 44px; display: flex; align-items: center"><span>Source: {{ s.t }}</span></a></sc-for></div></section>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPlace }}">
+<div style="padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 22px">
+<section style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600">Your town
+<input value="{{ pq }}" onChange="{{ setPq }}" placeholder="Try Prince George" style="font: inherit; font-size: 16px; font-weight: 400; height: 48px; box-sizing: border-box; width: 100%; border: 1px solid #1D203377; border-radius: 10px; padding: 0 12px; background: #FFFDF7; color: #1D2033"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ placeList }}" as="p"><button onClick="{{ p.pick }}" aria-pressed="{{ p.on }}" style="min-height: 44px; padding: 0 14px; border-radius: 8px; font-weight: 600; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.t }}</button></sc-for></div>
+<sc-if value="{{ placeNone }}"><div>{{ placeNone }}</div></sc-if>
+<div style="font-size: 14px; color: #545867">A town is enough. No street address needed.</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">Your season in {{ placeName }}</h2>
+<div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 2px 14px"><sc-for list="{{ placeFacts }}" as="f"><div style="display: flex; gap: 14px; padding: 11px 0; border-top: {{ f.line }}"><strong style="flex: none; width: 90px">{{ f.k }}</strong><span>{{ f.v }}</span></div></sc-for></div>
+<sc-if value="{{ placeVia }}"><div style="font-size: 14px; color: #545867">{{ placeVia }}</div></sc-if>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">What suits it</h2>
+<sc-for list="{{ suits }}" as="g"><div style="background: {{ g.bg }}; border: 1px solid #1D203333; border-radius: 10px; padding: 12px 14px"><div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 18px"><span>{{ g.h }}</span><span>{{ g.n }}</span></div><div style="margin-top: 4px">{{ g.list }}</div></div></sc-for>
+<div style="font-size: 14px; color: #545867">A first guide only. It uses frost-free days for vegetables and winter lows for fruit. Slope, shade, summer heat and variety matter too.</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">Your yard map</h2>
+<div>Add a photo, a drawing or a satellite screenshot, then mark your beds, trees and animals on it.</div>
+<button onClick="{{ openYard }}" style="min-height: 48px; border-radius: 8px; background: #1D2033; color: #FFFDF7; font-weight: 600; text-align: center">Set up my yard map</button>
+</section>
+<div><sc-for list="{{ placeSrc }}" as="s"><a href="{{ s.u }}" target="_blank" rel="noopener" style="font-size: 14px; min-height: 44px; display: flex; align-items: center"><span>Source: {{ s.t }}</span></a></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isYard }}">
+<div style="padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 18px">
+<sc-if value="{{ noYard }}">
+<label style="position: relative; border: 2px dashed #1D203377; border-radius: 10px; background: #FFFDF7; padding: 34px 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; cursor: pointer"><span style="font-weight: 700; font-size: 19px">Add a picture of your yard</span><span>A photo, a hand drawing or a satellite screenshot all work.</span><span style="min-height: 48px; padding: 0 20px; display: flex; align-items: center; border-radius: 8px; background: #1D2033; color: #FFFDF7; font-weight: 600">Choose a picture</span><input type="file" accept="image/*" onChange="{{ pickYard }}" style="position: absolute; width: 1px; height: 1px; opacity: 0"></label>
+<sc-if value="{{ yardErr }}"><div style="color: #A8341B; font-weight: 600">{{ yardErr }}</div></sc-if>
+</sc-if>
+<sc-if value="{{ yard }}">
+<div style="position: relative; border: 1px solid #1D203355; border-radius: 10px; box-shadow: 6px 6px 0 #2F6B45; margin: 0 6px 6px 0"><img ref="{{ yardRef }}" src="{{ yard }}" onClick="{{ addPin }}" alt="Your yard" style="display: block; width: 100%; height: auto; border-radius: 10px; cursor: crosshair">
+<sc-for list="{{ pins }}" as="p"><button onClick="{{ p.pick }}" aria-label="{{ p.aria }}" aria-pressed="{{ p.on }}" style="position: absolute; left: {{ p.left }}; top: {{ p.top }}; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: flex; align-items: center; justify-content: center"><span style="width: 28px; height: 28px; box-sizing: border-box; border-radius: 8px; border: 2.5px solid {{ p.ring }}; background: {{ p.bg }}; color: {{ p.fg }}; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center">{{ p.no }}</span></button></sc-for></div>
+<sc-if value="{{ pinNow }}"><section style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px"><h2 style="font-size: 21px">{{ pinNow.head }}</h2><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ pinNow.choices }}" as="k"><button onClick="{{ k.pick }}" aria-pressed="{{ k.on }}" style="min-height: 44px; padding: 0 14px; border-radius: 8px; font-weight: 600; background: {{ k.bg }}; color: {{ k.fg }}">{{ k.t }}</button></sc-for></div><button onClick="{{ pinNow.del }}" style="min-height: 44px; border: 1px solid #1D203355; border-radius: 8px; font-weight: 600; text-align: center">Remove this spot</button></section></sc-if>
+<sc-if value="{{ hasPins }}"><div style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; overflow: hidden"><sc-for list="{{ pins }}" as="p"><button onClick="{{ p.pick }}" style="width: 100%; min-height: 52px; box-sizing: border-box; padding: 10px 14px; border-top: {{ p.line }}; display: flex; gap: 12px"><strong style="min-width: 22px">{{ p.no }}</strong><span style="flex: 1">{{ p.label }}</span></button></sc-for></div></sc-if>
+<button onClick="{{ dropYard }}" style="min-height: 48px; border: 1px solid #1D203355; border-radius: 8px; background: #FFFDF7; font-weight: 600; text-align: center">Use a different picture</button>
+</sc-if>
+<div style="font-size: 14px; color: #545867">The picture and your spots stay on this phone. They are not sent anywhere.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ w }}">
+<div ref="{{ vegRow }}" style="display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 6px; scrollbar-width: none">
+<sc-for list="{{ w.tabs }}" as="v"><button onClick="{{ v.pick }}" aria-pressed="{{ v.on }}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 8px; font-weight: 600; white-space: nowrap; background: {{ v.bg }}; color: {{ v.fg }}">{{ v.t }}</button></sc-for>
+</div>
+<div ref="{{ drawing }}" style="margin: 8px 22px 24px 16px; background: #FFFDF7; border: 1px solid #1D203355; border-radius: 10px; box-shadow: 6px 6px 0 #2F6B45">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid #1D203333">
+<div style="font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 14px; font-weight: 600; color: #2F6B45">Stage {{ w.num }} of {{ w.count }}</div>
+<button onClick="{{ w.play }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; background: #1D2033; color: #FFFDF7; font-weight: 600">{{ w.playText }}</button>
+</div>
+<svg viewBox="0 0 390 424" style="display: block; width: 100%; height: auto" role="img" aria-label="{{ w.alt }}">
+<g ref="{{ paint }}"></g>
+</svg>
+</div>
+<div style="position: sticky; top: 0; z-index: 2; background: #F6F1E6; border-bottom: 1px solid #1D203355; padding: 6px 16px 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h2 style="font-size: 25px; line-height: 1.15">{{ w.st.n }}</h2>
+<div style="font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 14px; font-weight: 600; white-space: nowrap">{{ w.when }}</div>
+</div>
+<input type="range" min="0" max="{{ w.end }}" step="1" value="{{ w.day }}" onChange="{{ w.slide }}" aria-label="{{ w.range }}" aria-valuetext="{{ w.st.n }}">
+<div style="display: flex; gap: 4px">
+<sc-for list="{{ w.steps }}" as="s">
+<button onClick="{{ s.go }}" aria-label="{{ s.n }}" aria-pressed="{{ s.on }}" style="flex: 1 1 0; min-width: 0; height: 44px; text-align: center; border: 1px solid #1D203355; border-radius: 8px; background: {{ s.bg }}; color: {{ s.fg }}; font-family: 'IBM Plex Mono', Menlo, monospace; font-weight: 600">{{ s.i }}</button>
+</sc-for>
+</div>
+</div>
+<div style="padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 22px">
+<p style="margin: 0; font-size: 18px">{{ w.st.d }}</p>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">What it needs</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #C9C4BB; border: 1px solid #1D203355; border-radius: 10px; overflow: hidden">
+<sc-for list="{{ w.needs }}" as="q">
+<div style="background: {{ q.bg }}; padding: 12px"><dt style="font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 13px; font-weight: 600">{{ q.k }}</dt><dd style="margin: 4px 0 0">{{ q.v }}</dd></div>
+</sc-for>
+</dl>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="font-size: 21px">Do now</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ w.todo }}" as="t"><li>{{ t.t }}</li></sc-for></ul>
+</section>
+<section style="border: 1px solid #1D203355; border-radius: 10px; background: #FFFDF7; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 13px; font-weight: 600; color: #A8341B">Watch for</div>
+<h2 style="font-size: 21px">{{ w.st.p }}</h2>
+<div>{{ w.st.sign }}</div>
+<div><strong>Fix:</strong> {{ w.st.fix }}</div>
+<button onClick="{{ w.toggle }}" aria-pressed="{{ w.bad }}" style="min-height: 48px; text-align: center; border: 1px solid #1D203355; border-radius: 8px; font-weight: 600; background: {{ w.badBg }}; color: {{ w.badFg }}">{{ w.badText }}</button>
+</section>
+<div style="font-size: 14px; color: #545867">{{ w.note }}</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isInfo }}">
+<div style="padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{ d.art }}"><div style="background: #FFFDF7; border: 1px solid #1D203355; border-radius: 10px; box-shadow: 6px 6px 0 #2F6B45; margin-right: 6px; padding: 10px"><img src="{{ d.art }}" alt="" style="display: block; width: 68%; max-width: 260px; height: auto; margin: 0 auto"></div></sc-if>
+<sc-if value="{{ w }}"><h2 style="font-size: 25px">{{ w.more }}</h2></sc-if>
+<sc-if value="{{ d.bars }}">
+<section style="background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="position: relative; height: 22px; border-radius: 5px; background: #EBE4D4">
+<sc-for list="{{ d.bars }}" as="b"><div style="position: absolute; top: 0; height: 22px; border-radius: 5px; left: {{ b.left }}; width: {{ b.width }}; background: {{ b.color }}"></div></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); font-size: 12px; color: #545867; text-align: center"><sc-for list="{{ letters }}" as="l"><span>{{ l.t }}</span></sc-for></div>
+<sc-for list="{{ d.bars }}" as="b">
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: none; width: 14px; height: 14px; border-radius: 4px; background: {{ b.color }}"></span><span style="flex: 1">{{ b.label }}</span><strong style="white-space: nowrap">{{ b.when }}</strong></div>
+</sc-for>
+<sc-if value="{{ d.soil }}"><div style="font-size: 14px; color: #545867">{{ d.soil }}</div></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{ d.facts }}">
+<dl style="margin: 0; background: #FFFDF7; border: 1px solid #1D203333; border-radius: 10px; padding: 2px 14px">
+<sc-for list="{{ d.facts }}" as="f">
+<div style="display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: {{ f.line }}"><dt style="font-weight: 700">{{ f.k }}</dt><dd style="margin: 0">{{ f.v }}</dd></div>
+</sc-for>
+</dl>
+</sc-if>
+<sc-for list="{{ d.sections }}" as="s">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="font-size: 21px">{{ s.h }}</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ s.items }}" as="i"><li>{{ i.t }}</li></sc-for></ul>
+</section>
+</sc-for>
+<sc-if value="{{ d.links }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 21px">Watch for</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ d.links }}" as="k"><button onClick="{{ k.go }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #1D203333; border-radius: 8px; background: #FFFDF7; font-weight: 600">{{ k.t }}</button></sc-for></div>
+</section>
+</sc-if>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ d.src }}" as="s"><a href="{{ s.u }}" target="_blank" rel="noopener" style="font-size: 14px; min-height: 44px; display: flex; align-items: center"><span>Source: {{ s.t }}</span></a></sc-for>
+</div>
+</div>
+</sc-if>
+</main>
+
+<nav aria-label="Main" style="flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #FFFDF7; border-top: 1px solid #1D203355; padding: 6px 4px calc(6px + env(safe-area-inset-bottom))">
+<sc-for list="{{ nav }}" as="n">
+<button onClick="{{ n.go }}" aria-current="{{ n.cur }}" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 700; color: {{ n.fg }}">
+<span style="display: flex; align-items: center; justify-content: center; width: 44px; height: 30px; border-radius: 15px; background: {{ n.bg }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 0 {{ n.icon }}"></path></svg></span>{{ n.t }}</button>
+</sc-for>
+</nav>
+</div>
+</template>
+<script src="runtime.js"></script>
+<script src="data.js"></script>
+<script src="weather.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
